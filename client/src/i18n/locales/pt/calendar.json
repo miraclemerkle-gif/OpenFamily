@@ -189,5 +189,28 @@
     "age_other": "{{count}} anos",
     "notice": "Este aniversário vem da data de nascimento informada na página Família.",
     "openFamily": "Abrir a página Família"
+  },
+  "smartParse": {
+    "button": "Análise inteligente",
+    "title": "Analisar o calendário existente",
+    "description": "Atribui os eventos que já estão no calendário às pessoas nomeadas no título (nomes, primeiros nomes e alcunhas da página Família), na cor de cada uma. Eventos partilhados têm cores divididas. Nada é apagado.",
+    "peopleLabel": "Procurar",
+    "peopleHint": "Toque numa pessoa para a excluir. As alcunhas definem-se na página Família.",
+    "noMembers": "Adicione primeiro membros na página Família e depois volte.",
+    "includeHandSetLabel": "Atualizar também eventos cujas pessoas foram escolhidas à mão",
+    "includeHandSetHint": "Eventos de calendários seguidos cujas pessoas escolheu manualmente normalmente ficam como estão.",
+    "handSetCount_one": "{{count}} sem alterações",
+    "handSetCount_other": "{{count}} sem alterações",
+    "handSetMark": "Pessoas escolhidas à mão",
+    "enableSubscriptionsLabel": "Manter os calendários seguidos atribuídos nas próximas atualizações",
+    "enableSubscriptionsHint": "Ativa «Dar cada evento às pessoas que nomeia» nos calendários seguidos onde está desligado.",
+    "scanning": "A analisar eventos…",
+    "summary": "{{scanned}} eventos analisados · {{updated}} a atualizar · {{shared}} partilhados",
+    "truncated": "A mostrar os primeiros {{count}}; os restantes também são atualizados.",
+    "noEvents": "Ainda não há eventos para analisar.",
+    "alreadyUpToDate": "Todos os eventos que nomeiam alguém já têm as pessoas e cores certas.",
+    "done": "{{updated}} de {{scanned}} eventos atualizados.",
+    "applyButton_one": "Atualizar {{count}} evento",
+    "applyButton_other": "Atualizar {{count}} eventos"
   }
 }

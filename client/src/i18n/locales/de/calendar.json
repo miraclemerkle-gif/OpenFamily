@@ -189,5 +189,28 @@
     "age_other": "{{count}} Jahre alt",
     "notice": "Dieser Geburtstag stammt aus dem Geburtsdatum auf der Seite Familie.",
     "openFamily": "Seite Familie öffnen"
+  },
+  "smartParse": {
+    "button": "Smart-Analyse",
+    "title": "Bestehenden Kalender analysieren",
+    "description": "Ordnet die Termine in deinem Kalender den Personen zu, die im Titel genannt werden (Namen, Vornamen und Spitznamen von der Familienseite), in der Farbe jeder Person. Gemeinsame Termine erhalten geteilte Farben. Nichts wird gelöscht.",
+    "peopleLabel": "Suchen nach",
+    "peopleHint": "Tippe auf eine Person, um sie auszulassen. Spitznamen werden auf der Familienseite festgelegt.",
+    "noMembers": "Füge zuerst Familienmitglieder auf der Familienseite hinzu und komm dann zurück.",
+    "includeHandSetLabel": "Auch Termine aktualisieren, deren Personen von Hand gewählt wurden",
+    "includeHandSetHint": "Termine aus abonnierten Kalendern, deren Personen du selbst gewählt hast, bleiben normalerweise unverändert.",
+    "handSetCount_one": "{{count}} unverändert",
+    "handSetCount_other": "{{count}} unverändert",
+    "handSetMark": "Personen von Hand gewählt",
+    "enableSubscriptionsLabel": "Abonnierte Kalender auch bei künftigen Aktualisierungen zuordnen",
+    "enableSubscriptionsHint": "Schaltet „Jeden Termin den darin genannten Personen geben“ für abonnierte Kalender ein, bei denen es aus ist.",
+    "scanning": "Termine werden analysiert…",
+    "summary": "{{scanned}} Termine analysiert · {{updated}} zu aktualisieren · {{shared}} gemeinsam",
+    "truncated": "Die ersten {{count}} werden angezeigt; die übrigen werden ebenfalls aktualisiert.",
+    "noEvents": "Es gibt noch keine Termine zum Analysieren.",
+    "alreadyUpToDate": "Jeder Termin, der jemanden nennt, hat bereits die richtigen Personen und Farben.",
+    "done": "{{updated}} von {{scanned}} Terminen aktualisiert.",
+    "applyButton_one": "{{count}} Termin aktualisieren",
+    "applyButton_other": "{{count}} Termine aktualisieren"
   }
 }

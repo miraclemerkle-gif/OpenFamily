@@ -189,5 +189,28 @@
     "age_other": "{{count}} anys",
     "notice": "Aquest aniversari ve de la data de naixement indicada a la pàgina Família.",
     "openFamily": "Obre la pàgina Família"
+  },
+  "smartParse": {
+    "button": "Anàlisi intel·ligent",
+    "title": "Analitzar el calendari existent",
+    "description": "Assigna els esdeveniments que ja són al calendari a les persones que anomena el títol (noms, noms de pila i sobrenoms de la pàgina Família), amb el color de cadascuna. Els esdeveniments compartits tenen colors dividits. No s'esborra res.",
+    "peopleLabel": "Cercar",
+    "peopleHint": "Toca una persona per excloure-la. Els sobrenoms es configuren a la pàgina Família.",
+    "noMembers": "Primer afegeix membres a la pàgina Família i després torna.",
+    "includeHandSetLabel": "Actualitzar també els esdeveniments amb persones triades a mà",
+    "includeHandSetHint": "Els esdeveniments de calendaris seguits amb persones triades per tu normalment no es toquen.",
+    "handSetCount_one": "{{count}} sense canvis",
+    "handSetCount_other": "{{count}} sense canvis",
+    "handSetMark": "Persones triades a mà",
+    "enableSubscriptionsLabel": "Mantenir assignats els calendaris seguits en futures actualitzacions",
+    "enableSubscriptionsHint": "Activa «Donar cada esdeveniment a les persones que anomena» als calendaris seguits que ho tenen desactivat.",
+    "scanning": "Analitzant esdeveniments…",
+    "summary": "{{scanned}} esdeveniments analitzats · {{updated}} per actualitzar · {{shared}} compartits",
+    "truncated": "Es mostren els primers {{count}}; la resta també s'actualitzen.",
+    "noEvents": "Encara no hi ha esdeveniments per analitzar.",
+    "alreadyUpToDate": "Tots els esdeveniments que anomenen algú ja tenen les persones i colors correctes.",
+    "done": "{{updated}} de {{scanned}} esdeveniments actualitzats.",
+    "applyButton_one": "Actualitzar {{count}} esdeveniment",
+    "applyButton_other": "Actualitzar {{count}} esdeveniments"
   }
 }

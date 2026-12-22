@@ -9,16 +9,18 @@ import {
     CalendarSourceError,
     MAX_ICS_BYTES,
     MAX_SUBSCRIPTIONS,
+    applySmartParse,
     fetchIcs,
     loadExistingSignatures,
     loadFamilyMatchers,
+    loadSmartParseRows,
     normalizeCalendarUrl,
     parseForStorage,
     regiveSubscriptionEvents,
     storeEvents,
     syncSubscription,
 } from '../lib/calendarSources';
-import { resolveEvents } from '../lib/calendarMatching';
+import { planSmartParse, resolveEvents } from '../lib/calendarMatching';
 
 const router = Router();
 // This router shares /api/calendar with the public iCal feed
@@ -326,6 +328,79 @@ router.delete('/subscriptions/:id', authMiddleware, requireParent, async (req: A
         res.json({ success: true });
     } catch (error) {
         return sourceErrorResponse(res, error, 'calendar_subscriptions.delete_failed');
+    }
+});
+
+// ─── Smart parse: give the events already on the calendar to their people ──
+// Preview first, then apply. Only people and colour change; nothing is deleted.
+
+const SMART_PARSE_LIST_LIMIT = 200;
+
+const smartParseOptions = async (req: AuthRequest) => {
+    const people = req.body?.include_member_ids === undefined
+        ? await loadFamilyMatchers(req.userId!)
+        : await (async () => {
+            const ids = await familyMemberIds(req.body.include_member_ids, req.userId!);
+            return ids.length > 0 ? loadFamilyMatchers(req.userId!, ids) : [];
+        })();
+    const excludeIds = (Array.isArray(req.body?.exclude_ids) ? req.body.exclude_ids : [])
+        .map((id: unknown) => String(id))
+        .slice(0, 10000);
+    return { people, includeHandSet: isOn(req.body?.include_hand_set), excludeIds };
+};
+
+router.post('/smart-parse/preview', authMiddleware, requireParent, async (req: AuthRequest, res) => {
+    try {
+        const { people, includeHandSet } = await smartParseOptions(req);
+        const rows = await loadSmartParseRows(req.userId!);
+        const plan = planSmartParse(rows, people, { includeHandSet });
+        const off = await query(
+            'SELECT COUNT(*)::int AS n FROM calendar_subscriptions WHERE user_id = $1 AND match_members = false',
+            [req.userId],
+        );
+        res.json({
+            success: true,
+            data: {
+                scanned: plan.scanned,
+                matched: plan.matched,
+                shared: plan.shared,
+                unmatched: plan.unmatched,
+                skippedByHand: plan.skippedByHand,
+                toUpdate: plan.changes.length,
+                subscriptionsOff: Number(off.rows[0]?.n ?? 0),
+                byMember: plan.byMember,
+                changes: plan.changes.slice(0, SMART_PARSE_LIST_LIMIT),
+                truncated: plan.changes.length > SMART_PARSE_LIST_LIMIT,
+            },
+        });
+    } catch (error) {
+        return sourceErrorResponse(res, error, 'calendar_smart_parse.preview_failed');
+    }
+});
+
+router.post('/smart-parse', authMiddleware, requireParent, async (req: AuthRequest, res) => {
+    try {
+        const options = await smartParseOptions(req);
+        const client = await getClient();
+        try {
+            await client.query('BEGIN');
+            const { result } = await applySmartParse(client, {
+                userId: req.userId!,
+                ...options,
+                enableSubscriptions: isOn(req.body?.enable_subscriptions),
+            });
+            await client.query('COMMIT');
+            if (result.updated > 0) broadcast(req.userId!, { type: 'update', entity: 'appointments', action: 'updated' });
+            logger.info('calendar_smart_parse.applied', { userId: req.userId, ...result });
+            res.json({ success: true, data: result });
+        } catch (error) {
+            await client.query('ROLLBACK').catch(() => undefined);
+            throw error;
+        } finally {
+            client.release();
+        }
+    } catch (error) {
+        return sourceErrorResponse(res, error, 'calendar_smart_parse.apply_failed');
     }
 });
 

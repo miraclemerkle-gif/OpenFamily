@@ -189,5 +189,28 @@
     "age_other": "{{count}} anni",
     "notice": "Questo compleanno proviene dalla data di nascita indicata nella pagina Famiglia.",
     "openFamily": "Apri la pagina Famiglia"
+  },
+  "smartParse": {
+    "button": "Analisi intelligente",
+    "title": "Analizza il calendario esistente",
+    "description": "Assegna gli eventi già presenti nel calendario alle persone nominate nel titolo (nomi, nomi di battesimo e soprannomi dalla pagina Famiglia), con il colore di ciascuno. Gli eventi condivisi hanno colori divisi. Non viene eliminato nulla.",
+    "peopleLabel": "Cerca",
+    "peopleHint": "Tocca una persona per escluderla. I soprannomi si impostano nella pagina Famiglia.",
+    "noMembers": "Aggiungi prima i membri nella pagina Famiglia, poi torna qui.",
+    "includeHandSetLabel": "Aggiorna anche gli eventi con persone scelte a mano",
+    "includeHandSetHint": "Gli eventi dei calendari seguiti con persone scelte da te di solito vengono lasciati invariati.",
+    "handSetCount_one": "{{count}} invariato",
+    "handSetCount_other": "{{count}} invariati",
+    "handSetMark": "Persone scelte a mano",
+    "enableSubscriptionsLabel": "Mantieni assegnati i calendari seguiti nei prossimi aggiornamenti",
+    "enableSubscriptionsHint": "Attiva «Assegna ogni evento alle persone che nomina» sui calendari seguiti dove è disattivato.",
+    "scanning": "Analisi degli eventi…",
+    "summary": "{{scanned}} eventi analizzati · {{updated}} da aggiornare · {{shared}} condivisi",
+    "truncated": "Vengono mostrati i primi {{count}}; anche gli altri vengono aggiornati.",
+    "noEvents": "Non ci sono ancora eventi da analizzare.",
+    "alreadyUpToDate": "Ogni evento che nomina qualcuno ha già le persone e i colori giusti.",
+    "done": "{{updated}} eventi su {{scanned}} aggiornati.",
+    "applyButton_one": "Aggiorna {{count}} evento",
+    "applyButton_other": "Aggiorna {{count}} eventi"
   }
 }

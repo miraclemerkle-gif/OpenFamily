@@ -189,5 +189,28 @@
     "age_other": "{{count}} ans",
     "notice": "Cet anniversaire vient de la date de naissance indiquée sur la page Famille.",
     "openFamily": "Ouvrir la page Famille"
+  },
+  "smartParse": {
+    "button": "Analyse intelligente",
+    "title": "Analyser le calendrier existant",
+    "description": "Attribue les événements déjà dans votre calendrier aux personnes nommées dans leur titre (noms, prénoms et surnoms de la page Famille), dans la couleur de chacun. Les événements partagés ont des couleurs partagées. Rien n'est supprimé.",
+    "peopleLabel": "Rechercher",
+    "peopleHint": "Touchez une personne pour l'exclure. Les surnoms se règlent sur la page Famille.",
+    "noMembers": "Ajoutez d'abord des membres sur la page Famille, puis revenez.",
+    "includeHandSetLabel": "Mettre aussi à jour les événements dont les personnes ont été choisies à la main",
+    "includeHandSetHint": "Les événements des calendriers suivis dont vous avez choisi les personnes vous-même sont normalement laissés tels quels.",
+    "handSetCount_one": "{{count}} laissé tel quel",
+    "handSetCount_other": "{{count}} laissés tels quels",
+    "handSetMark": "Personnes choisies à la main",
+    "enableSubscriptionsLabel": "Garder les calendriers suivis attribués lors des prochaines actualisations",
+    "enableSubscriptionsHint": "Active « Donner chaque événement aux personnes qu'il nomme » sur les calendriers suivis où c'est désactivé.",
+    "scanning": "Analyse des événements…",
+    "summary": "{{scanned}} événements analysés · {{updated}} à mettre à jour · {{shared}} partagés",
+    "truncated": "Les {{count}} premiers sont affichés ; les autres sont aussi mis à jour.",
+    "noEvents": "Il n'y a pas encore d'événements à analyser.",
+    "alreadyUpToDate": "Chaque événement qui nomme quelqu'un a déjà les bonnes personnes et couleurs.",
+    "done": "{{updated}} événements sur {{scanned}} mis à jour.",
+    "applyButton_one": "Mettre à jour {{count}} événement",
+    "applyButton_other": "Mettre à jour {{count}} événements"
   }
 }

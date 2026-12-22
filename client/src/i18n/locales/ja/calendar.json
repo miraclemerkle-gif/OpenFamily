@@ -183,5 +183,26 @@
     "age_other": "{{count}}歳",
     "notice": "この誕生日は家族ページの生年月日から来ています。",
     "openFamily": "家族ページを開く"
+  },
+  "smartParse": {
+    "button": "スマート解析",
+    "title": "既存のカレンダーをスマート解析",
+    "description": "カレンダーにある予定を、タイトルに含まれる人（名前、名、「家族」ページのニックネーム）に割り当て、各自の色を付けます。共有の予定は色分けされます。何も削除されません。",
+    "peopleLabel": "検索対象",
+    "peopleHint": "人をタップすると除外できます。ニックネームは「家族」ページで設定します。",
+    "noMembers": "先に「家族」ページで家族を追加してから戻ってください。",
+    "includeHandSetLabel": "手動で人を選んだ予定も更新する",
+    "includeHandSetHint": "フォロー中のカレンダーで自分で人を選んだ予定は、通常そのままにします。",
+    "handSetCount_other": "{{count}} 件はそのまま",
+    "handSetMark": "人は手動で選択済み",
+    "enableSubscriptionsLabel": "今後の更新でもフォロー中のカレンダーを割り当てる",
+    "enableSubscriptionsHint": "「各予定を名前のある人に割り当てる」がオフのフォロー中カレンダーでオンにします。",
+    "scanning": "予定をスキャン中…",
+    "summary": "{{scanned}} 件をスキャン · {{updated}} 件を更新 · {{shared}} 件が共有",
+    "truncated": "最初の {{count}} 件を表示しています。残りも更新されます。",
+    "noEvents": "スキャンする予定はまだありません。",
+    "alreadyUpToDate": "名前のある予定はすべて、すでに正しい人と色になっています。",
+    "done": "{{scanned}} 件中 {{updated}} 件を更新しました。",
+    "applyButton_other": "{{count}} 件の予定を更新"
   }
 }

@@ -181,5 +181,26 @@
     "age_other": "{{count}} 岁",
     "notice": "这个生日来自“家庭”页面中填写的出生日期。",
     "openFamily": "打开“家庭”页面"
+  },
+  "smartParse": {
+    "button": "智能解析",
+    "title": "智能解析现有日历",
+    "description": "将日历中已有的事件分配给标题中提到的人（姓名、名字以及“家庭”页面中设置的昵称），并使用每个人的颜色。共享事件显示分色。不会删除任何内容。",
+    "peopleLabel": "查找",
+    "peopleHint": "点击某人可将其排除。昵称在“家庭”页面设置。",
+    "noMembers": "请先在“家庭”页面添加家庭成员，然后再回来。",
+    "includeHandSetLabel": "同时更新手动选择人员的事件",
+    "includeHandSetHint": "来自已关注日历、由你手动选择人员的事件通常保持不变。",
+    "handSetCount_other": "{{count}} 个保持不变",
+    "handSetMark": "人员为手动选择",
+    "enableSubscriptionsLabel": "在以后的刷新中保持已关注日历的人员分配",
+    "enableSubscriptionsHint": "为关闭了“将每个事件分配给其提到的人”的已关注日历开启此选项。",
+    "scanning": "正在扫描事件…",
+    "summary": "已扫描 {{scanned}} 个事件 · {{updated}} 个待更新 · {{shared}} 个共享",
+    "truncated": "仅显示前 {{count}} 个；其余的也会更新。",
+    "noEvents": "还没有可扫描的日历事件。",
+    "alreadyUpToDate": "所有提到某人的事件都已具有正确的人员和颜色。",
+    "done": "已更新 {{updated}} / {{scanned}} 个事件。",
+    "applyButton_other": "更新 {{count}} 个事件"
   }
 }

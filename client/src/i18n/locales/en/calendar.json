@@ -189,5 +189,28 @@
     "age_other": "{{count}} years old",
     "notice": "This birthday comes from the date of birth on the Family page.",
     "openFamily": "Open the Family page"
+  },
+  "smartParse": {
+    "button": "Smart parse",
+    "title": "Smart parse existing calendar",
+    "description": "Gives the events already on your calendar to the people their titles name (names, first names and nicknames from the Family page), in each person's colour. Shared events get split colours. Nothing is deleted.",
+    "peopleLabel": "Look for",
+    "peopleHint": "Tap a person to leave them out. Nicknames are set on the Family page.",
+    "noMembers": "Add family members on the Family page first, then come back.",
+    "includeHandSetLabel": "Also update events whose people were chosen by hand",
+    "includeHandSetHint": "Events from followed calendars whose people you picked yourself are normally left alone.",
+    "handSetCount_one": "{{count}} left alone",
+    "handSetCount_other": "{{count}} left alone",
+    "handSetMark": "People were chosen by hand",
+    "enableSubscriptionsLabel": "Keep followed calendars matched on future refreshes",
+    "enableSubscriptionsHint": "Turns on “Give each event to the people it names” for followed calendars that have it off.",
+    "scanning": "Scanning existing events…",
+    "summary": "{{scanned}} events scanned · {{updated}} to update · {{shared}} shared",
+    "truncated": "Showing the first {{count}}; the rest are updated too.",
+    "noEvents": "There are no calendar events to scan yet.",
+    "alreadyUpToDate": "Every event that names someone already has the right people and colours.",
+    "done": "{{updated}} of {{scanned}} events updated.",
+    "applyButton_one": "Update {{count}} event",
+    "applyButton_other": "Update {{count}} events"
   }
 }

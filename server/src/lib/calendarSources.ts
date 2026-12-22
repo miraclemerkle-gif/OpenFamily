@@ -25,7 +25,16 @@ import logger from './logger';
 import { safeFetch, readCappedBuffer } from './safeFetch';
 import { decryptCredentials } from '../utils/crypto';
 import { IcsEvent, IcsError, parseIcs } from './icsCalendar';
-import { PersonMatcher, compilePersonMatchers, matchPeopleInEvent, resolveEvents, rowSignature } from './calendarMatching';
+import {
+    PersonMatcher,
+    SmartParsePlan,
+    SmartParseRow,
+    compilePersonMatchers,
+    matchPeopleInEvent,
+    planSmartParse,
+    resolveEvents,
+    rowSignature,
+} from './calendarMatching';
 import { parseStringArray } from './normalize';
 
 export const MAX_SUBSCRIPTIONS = 10;
@@ -418,4 +427,75 @@ export function startCalendarSubscriptionScheduler(): void {
         void refreshAll();
     }, { timezone: serverTimeZone() });
     logger.info('calendar_subscription.scheduler_started', { everyMinutes: REFRESH_EVERY_MINUTES });
+}
+
+// ─── Smart parse of the events already on the calendar ──────────────────────
+
+type Runner = { query: (sql: string, params?: any[]) => Promise<{ rows: any[]; rowCount?: number | null }> };
+
+/** Every appointment of the family, as planSmartParse reads it. */
+export async function loadSmartParseRows(userId: string, runner: Runner = { query }): Promise<SmartParseRow[]> {
+    const res = await runner.query(
+        `SELECT id, title, description, start_time, color, family_member_ids, subscription_id, members_set_by_hand
+         FROM appointments WHERE user_id = $1 ORDER BY start_time ASC, id ASC`,
+        [userId],
+    );
+    return res.rows.map((r: any) => ({
+        id: String(r.id),
+        title: String(r.title ?? ''),
+        description: r.description ?? null,
+        start_time: r.start_time instanceof Date ? r.start_time.toISOString() : String(r.start_time ?? ''),
+        color: r.color ?? null,
+        family_member_ids: Array.isArray(r.family_member_ids) ? r.family_member_ids.map(String) : [],
+        subscription_id: r.subscription_id ? String(r.subscription_id) : null,
+        members_set_by_hand: Boolean(r.members_set_by_hand),
+    }));
+}
+
+export interface SmartParseResult {
+    scanned: number;
+    updated: number;
+    skippedByHand: number;
+    subscriptionsEnabled: number;
+}
+
+/**
+ * Applies a smart parse inside the caller's transaction. Only people and
+ * colour change; nothing is deleted. On an event from a followed calendar that
+ * gives its events to people itself, the "chosen by hand" mark is cleared so
+ * later refreshes keep it up to date; on one that does not, the mark is set so
+ * a refresh does not undo the family's choice.
+ */
+export async function applySmartParse(
+    client: PoolClient,
+    options: { userId: string; people: PersonMatcher[]; includeHandSet: boolean; excludeIds: string[]; enableSubscriptions: boolean },
+): Promise<{ plan: SmartParsePlan; result: SmartParseResult }> {
+    let subscriptionsEnabled = 0;
+    if (options.enableSubscriptions) {
+        const enabled = await client.query(
+            `UPDATE calendar_subscriptions SET match_members = true, updated_at = now()
+             WHERE user_id = $1 AND match_members = false RETURNING id`,
+            [options.userId],
+        );
+        subscriptionsEnabled = enabled.rowCount ?? 0;
+    }
+
+    const rows = await loadSmartParseRows(options.userId, client);
+    const plan = planSmartParse(rows, options.people, { includeHandSet: options.includeHandSet, excludeIds: options.excludeIds });
+    for (const change of plan.changes) {
+        await client.query(
+            `UPDATE appointments a
+             SET color = $3, family_member_ids = $4::jsonb, updated_at = CURRENT_TIMESTAMP,
+                 members_set_by_hand = CASE
+                     WHEN a.subscription_id IS NULL THEN a.members_set_by_hand
+                     ELSE NOT COALESCE((SELECT s.match_members FROM calendar_subscriptions s WHERE s.id = a.subscription_id), false)
+                 END
+             WHERE a.id = $1 AND a.user_id = $2`,
+            [change.id, options.userId, change.nextColor, JSON.stringify(change.memberIds)],
+        );
+    }
+    return {
+        plan,
+        result: { scanned: plan.scanned, updated: plan.changes.length, skippedByHand: plan.skippedByHand, subscriptionsEnabled },
+    };
 }

@@ -221,3 +221,103 @@ export function resolveEvents(
     }
     return { items, inFileDuplicates, twinUids };
 }
+
+// ─── Smart parse: the events already on the calendar ────────────────────────
+// A button on the Calendar page reads every event the family already has and
+// gives it to the people its title names, in their colour, after a preview.
+// Nothing is deleted, an event that names no one keeps its people, and an
+// event from a followed calendar whose people were chosen by hand is left
+// alone unless the family asks for those too.
+
+export interface SmartParseRow {
+    id: string;
+    title: string;
+    description: string | null;
+    start_time: string;
+    color: string | null;
+    family_member_ids: string[];
+    subscription_id: string | null;
+    members_set_by_hand: boolean;
+}
+
+export interface SmartParseChange {
+    id: string;
+    title: string;
+    start: string;
+    previousColor: string;
+    nextColor: string;
+    previousMemberIds: string[];
+    memberIds: string[];
+    fromFollowedCalendar: boolean;
+    setByHand: boolean;
+}
+
+export interface SmartParsePlan {
+    scanned: number;
+    changes: SmartParseChange[];
+    matched: number;
+    shared: number;
+    unmatched: number;
+    /** Followed events chosen by hand that a match would change, left alone. */
+    skippedByHand: number;
+    byMember: Array<{ memberId: string; name: string; color: string; count: number }>;
+}
+
+const sameMemberIds = (a: string[], b: string[]) => a.length === b.length && a.every((v, i) => v === b[i]);
+
+export function planSmartParse(
+    rows: SmartParseRow[],
+    people: PersonMatcher[],
+    options: { includeHandSet?: boolean; excludeIds?: Iterable<string> } = {},
+): SmartParsePlan {
+    const compiled = compilePersonMatchers(people);
+    const colorOf = new Map(people.map((p) => [p.id, p.color.toUpperCase()]));
+    const counts = new Map(people.map((p) => [p.id, 0]));
+    const excluded = new Set(options.excludeIds ?? []);
+    const changes: SmartParseChange[] = [];
+    let matched = 0;
+    let shared = 0;
+    let unmatched = 0;
+    let skippedByHand = 0;
+
+    for (const row of rows) {
+        const ids = matchPeopleInEvent({ title: row.title, description: row.description }, compiled);
+        if (ids.length === 0) { unmatched++; continue; }
+        matched++;
+        if (ids.length > 1) shared++;
+        for (const id of ids) counts.set(id, (counts.get(id) ?? 0) + 1);
+
+        const previousColor = (row.color || '').toUpperCase();
+        const nextColor = colorOf.get(ids[0]) ?? previousColor;
+        if (previousColor === nextColor && sameMemberIds(row.family_member_ids, ids)) continue;
+
+        const fromFollowedCalendar = row.subscription_id !== null;
+        if (fromFollowedCalendar && row.members_set_by_hand && !options.includeHandSet) {
+            skippedByHand++;
+            continue;
+        }
+        if (excluded.has(row.id)) continue;
+        changes.push({
+            id: row.id,
+            title: row.title,
+            start: row.start_time,
+            previousColor,
+            nextColor,
+            previousMemberIds: [...row.family_member_ids],
+            memberIds: ids,
+            fromFollowedCalendar,
+            setByHand: row.members_set_by_hand,
+        });
+    }
+
+    changes.sort((a, b) => a.start.localeCompare(b.start));
+    return {
+        scanned: rows.length,
+        changes,
+        matched,
+        shared,
+        unmatched,
+        skippedByHand,
+        byMember: people.map((p) => ({ memberId: p.id, name: p.name, color: p.color, count: counts.get(p.id) ?? 0 })),
+    };
+}
