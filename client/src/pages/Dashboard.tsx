@@ -16,6 +16,7 @@ import { Button } from '../components/ui/Button';
 import { Dialog } from '../components/ui';
 import { useNavigate } from 'react-router-dom';
 import FamilyNotes, { type FamilyNote } from '../components/app/FamilyNotes';
+import WorkspaceBoard, { type WorkspacePanelDef } from '../components/app/WorkspaceBoard';
 
 interface DashboardStats {
     upcomingAppointments: number;
@@ -899,6 +900,26 @@ const Dashboard: React.FC = () => {
         <div key={key} className={`min-w-0 ${WIDGET_SPAN[key]}`}>{renderWidget(key)}</div>
     ));
 
+    const BOARD_DEFAULT_W: Record<DashboardWidget, number> = {
+        stats: 12,
+        agenda: 8,
+        planning: 12,
+        quick: 4,
+        tasks: 4,
+        meals: 4,
+        shopping: 4,
+        birthdays: 4,
+        pantry: 4,
+        notes: 12,
+    };
+    const boardPanels: WorkspacePanelDef[] = visibleOrder.map((key) => ({
+        id: key,
+        title: widgetLabels[key],
+        defaultW: BOARD_DEFAULT_W[key],
+        minW: key === 'agenda' || key === 'planning' ? 4 : 3,
+        content: renderWidget(key),
+    }));
+
     return (
         <div className="space-y-8">
             {/* En-tête éditorial */}
@@ -940,9 +961,15 @@ const Dashboard: React.FC = () => {
                 </div>
             )}
 
-            <div className="grid grid-cols-1 gap-6 [grid-auto-flow:row_dense] lg:grid-cols-2 2xl:grid-cols-3">
-                {blocks}
-            </div>
+            <WorkspaceBoard
+                pageId="dashboard"
+                panels={boardPanels}
+                renderStandard={() => (
+                    <div className="grid grid-cols-1 gap-6 [grid-auto-flow:row_dense] lg:grid-cols-2 2xl:grid-cols-3">
+                        {blocks}
+                    </div>
+                )}
+            />
 
             {visibleOrder.length === 0 && (
                 <div className="rounded-card border border-dashed border-border-strong p-8 text-center">

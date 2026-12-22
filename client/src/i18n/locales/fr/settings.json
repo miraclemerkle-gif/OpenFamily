@@ -279,5 +279,91 @@
   "notifPrefs": {
     "title": "Me prévenir quand",
     "taskAssigned": "Une tâche m'est confiée"
+  },
+  "workspace": {
+    "title": "Personnalisation de l’espace",
+    "subtitle": "Personnalisez l’arrière-plan, le CSS personnalisé et la disposition en grille des pages.",
+    "savedServer": "Enregistré pour tout le serveur.",
+    "savedDevice": "Enregistré sur cet appareil.",
+    "saveError": "Impossible d’enregistrer la personnalisation.",
+    "saveDevice": "Enregistrer sur cet appareil",
+    "saveServer": "Enregistrer pour le serveur",
+    "confirmReset": "Réinitialiser l’arrière-plan, le CSS personnalisé et toutes les dispositions de panneaux par défaut ?",
+    "resetDone": "Espace réinitialisé par défaut.",
+    "resetAll": "Tout réinitialiser",
+    "layoutHint": "Pour déplacer, redimensionner, replier ou masquer des panneaux sur une page, cliquez sur « Modifier la disposition » dans la barre supérieure.",
+    "scope": {
+      "label": "Profil actif sur ce navigateur",
+      "server": "Suivre le serveur",
+      "device": "Cet appareil uniquement",
+      "serverHint": "Utilise la configuration du serveur familial et se synchronise en direct.",
+      "deviceHint": "Utilise des réglages enregistrés uniquement sur ce navigateur."
+    },
+    "bg": {
+      "title": "Arrière-plan de l’application",
+      "modes": {
+        "none": "Standard",
+        "immich": "Immich",
+        "image": "URL d’image",
+        "gradient": "Dégradé"
+      },
+      "immichNotConnected": "Connectez Immich pour utiliser vos photos en fond d’écran.",
+      "openIntegrations": "Ouvrir les intégrations",
+      "intervalLabel": "Changer de photo toutes les",
+      "intervals": {
+        "30s": "30 s",
+        "1m": "1 min",
+        "2m": "2 min",
+        "5m": "5 min",
+        "15m": "15 min",
+        "manual": "Manuel"
+      },
+      "nextPhoto": "Photo suivante",
+      "imageUrlLabel": "URL du fond d’écran (https://)",
+      "imageUrlHint": "Doit commencer par https:// ou http://. Appliqué à toutes les pages.",
+      "gradients": {
+        "twilight": "Crépuscule",
+        "ocean": "Océan",
+        "forest": "Forêt",
+        "sunset": "Coucher de soleil",
+        "warmPaper": "Papier chaud",
+        "aurora": "Aurore"
+      },
+      "customGradientLabel": "Dégradé CSS personnalisé",
+      "dimLabel": "Assombrissement du fond",
+      "blurLabel": "Flou d’arrière-plan",
+      "cardOpacityLabel": "Opacité des cartes",
+      "cardBlurLabel": "Effet verre dépoli",
+      "disableOnMobile": "Désactiver le fond sur les petits écrans de téléphone"
+    },
+    "css": {
+      "title": "CSS personnalisé",
+      "subtitle": "Ajoutez vos règles CSS (style Homarr) pour personnaliser couleurs, cartes, espacements ou polices.",
+      "safeModeActive": "Le CSS personnalisé est temporairement désactivé via ?nocss=1 dans l’URL.",
+      "placeholder": "/* Exemple :\n.card-nexus {\n  border-radius: 20px;\n}\n*/",
+      "referenceTitle": "Référence des variables et sélecteurs CSS",
+      "tokensList": "Variables clés : --primary, --bg, --surface-1, --surface-2, --border, --radius-card. Sélecteurs : .card-nexus, .surface-panel, [data-workspace-header], [data-workspace-surface], [data-panel-id=\"...\"].",
+      "snippets": {
+        "glassCards": "+ Cartes en verre",
+        "compactHeader": "+ En-tête compact",
+        "customAccent": "+ Couleur d’accent"
+      },
+      "safetyNote": "Jusqu’à 50 Ko. Les règles @import et expressions de script sont filtrées. Ajoutez ?nocss=1 à l’URL pour récupérer l’interface si besoin.",
+      "clear": "Effacer"
+    },
+    "board": {
+      "editingTitle": "Modification de la disposition",
+      "editingHint": "Glissez les en-têtes pour aimanter les panneaux sur la grille 12 colonnes, redimensionnez depuis le coin inférieur droit (double-clic pour réinitialiser la hauteur), ou repliez/masquez des panneaux.",
+      "reset": "Réinitialiser la page",
+      "done": "Terminer",
+      "hiddenLabel": "Panneaux masqués :",
+      "dragToMove": "Glisser pour déplacer le panneau",
+      "dragToResize": "Glisser pour redimensionner (double-clic pour hauteur auto)",
+      "narrower": "Réduire la largeur",
+      "wider": "Augmenter la largeur",
+      "collapse": "Replier le panneau",
+      "expand": "Déplier le panneau",
+      "hide": "Masquer le panneau"
+    }
   }
 }

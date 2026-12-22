@@ -279,5 +279,91 @@
   "notifPrefs": {
     "title": "Tell me when",
     "taskAssigned": "A task is assigned to me"
+  },
+  "workspace": {
+    "title": "Workspace customization",
+    "subtitle": "Personalize backgrounds, Custom CSS, and snap-to-grid page layouts.",
+    "savedServer": "Saved for the whole server.",
+    "savedDevice": "Saved on this device.",
+    "saveError": "Could not save workspace customization.",
+    "saveDevice": "Save on this device",
+    "saveServer": "Save for server",
+    "confirmReset": "Reset background, Custom CSS, and all panel layouts to the standard OpenFamily look?",
+    "resetDone": "Workspace reset to default.",
+    "resetAll": "Reset all to default",
+    "layoutHint": "To move, resize, collapse, or hide panels on any page, click \"Edit layout\" in the top bar.",
+    "scope": {
+      "label": "Active profile on this browser",
+      "server": "Follow server",
+      "device": "This device only",
+      "serverHint": "Uses the family server defaults and updates live across devices.",
+      "deviceHint": "Uses overrides stored only in this browser. Server settings stay untouched."
+    },
+    "bg": {
+      "title": "App background",
+      "modes": {
+        "none": "Standard",
+        "immich": "Immich",
+        "image": "Image URL",
+        "gradient": "Gradient"
+      },
+      "immichNotConnected": "Connect Immich to use your photo library as a live wallpaper.",
+      "openIntegrations": "Open Integrations",
+      "intervalLabel": "Change photo every",
+      "intervals": {
+        "30s": "30 s",
+        "1m": "1 min",
+        "2m": "2 min",
+        "5m": "5 min",
+        "15m": "15 min",
+        "manual": "Manual"
+      },
+      "nextPhoto": "Next photo",
+      "imageUrlLabel": "Wallpaper URL (https://)",
+      "imageUrlHint": "Must start with https:// or http://. Applied across every page.",
+      "gradients": {
+        "twilight": "Twilight",
+        "ocean": "Ocean",
+        "forest": "Forest",
+        "sunset": "Sunset",
+        "warmPaper": "Warm paper",
+        "aurora": "Aurora"
+      },
+      "customGradientLabel": "Custom CSS gradient",
+      "dimLabel": "Background dim",
+      "blurLabel": "Background blur",
+      "cardOpacityLabel": "Panel opacity",
+      "cardBlurLabel": "Panel glass blur",
+      "disableOnMobile": "Disable background on small phone screens"
+    },
+    "css": {
+      "title": "Custom CSS",
+      "subtitle": "Add Homarr-style CSS overrides to restyle colours, cards, spacing, or typography.",
+      "safeModeActive": "Custom CSS is temporarily bypassed because ?nocss=1 is in the URL.",
+      "placeholder": "/* Example:\n.card-nexus {\n  border-radius: 20px;\n}\n*/",
+      "referenceTitle": "CSS variables & selector reference",
+      "tokensList": "Key tokens: --primary, --bg, --surface-1, --surface-2, --border, --radius-card. Selectors: .card-nexus, .surface-panel, [data-workspace-header], [data-workspace-surface], [data-panel-id=\"...\"].",
+      "snippets": {
+        "glassCards": "+ Glass cards",
+        "compactHeader": "+ Compact header",
+        "customAccent": "+ Custom accent"
+      },
+      "safetyNote": "Up to 50 KB. @import and script expressions are stripped. Add ?nocss=1 to any URL to recover if a rule hides controls.",
+      "clear": "Clear"
+    },
+    "board": {
+      "editingTitle": "Editing page layout",
+      "editingHint": "Drag headers to snap panels on the 12-column grid, drag the bottom-right corner to resize (double-click to reset height), or collapse/hide panels.",
+      "reset": "Reset page",
+      "done": "Done",
+      "hiddenLabel": "Hidden panels:",
+      "dragToMove": "Drag to move panel",
+      "dragToResize": "Drag to resize (double-click for auto height)",
+      "narrower": "Make narrower",
+      "wider": "Make wider",
+      "collapse": "Collapse panel",
+      "expand": "Expand panel",
+      "hide": "Hide panel"
+    }
   }
 }

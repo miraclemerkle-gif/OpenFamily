@@ -12,6 +12,7 @@ import { Input } from '../components/ui/Input';
 import { Dialog } from '../components/ui';
 import { useCategories } from '../hooks/useCategories';
 import { SHOPPING_CATALOG } from '../lib/shoppingCatalog';
+import WorkspaceBoard from '../components/app/WorkspaceBoard';
 
 // Quantities come back from the database as "2.00": show 2, 1,5, 0,25.
 const formatQty = (q: number | string) =>
@@ -523,6 +524,325 @@ const ShoppingList: React.FC = () => {
         );
     }
 
+    const renderAddCard = (cardClassName?: string) => (
+        <Card className={cardClassName}>
+            <CardHeader>
+                <CardTitle>{t('shopping:add.title')}</CardTitle>
+            </CardHeader>
+            <CardContent>
+                {/* From xl up this card is a narrow column: the fields go back
+                    to the two columns they have on a phone. */}
+                <form onSubmit={addItem} className="grid grid-cols-2 gap-3 md:grid-cols-12 md:gap-4 xl:grid-cols-2 xl:gap-3">
+                    <div className="col-span-2 md:col-span-12 xl:col-span-2">
+                        <Input
+                            label={t('common:labels.name')}
+                            type="text"
+                            value={newItem.name}
+                            onChange={(e) => setNewItem((prev) => ({ ...prev, name: e.target.value }))}
+                            placeholder={t('shopping:add.namePlaceholder')}
+                        />
+                    </div>
+
+                    {suggestions.length > 0 && (
+                        <div className="col-span-2 md:col-span-12 xl:col-span-2">
+                            <p className="mb-1.5 text-micro font-medium uppercase tracking-wide text-muted-foreground">
+                                {t('shopping:add.suggestions')}
+                            </p>
+                            <div className="flex flex-wrap gap-1.5">
+                                {suggestions.map(({ key, label, category }) => (
+                                    <button
+                                        key={key}
+                                        type="button"
+                                        onClick={() => applySuggestion(label, category)}
+                                        className="min-h-8 rounded-pill border border-border bg-card px-3 py-1 text-caption text-foreground transition-colors hover:border-primary hover:bg-primary-soft hover:text-primary"
+                                    >
+                                        {label}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+                    <div className="col-span-2 md:col-span-4 xl:col-span-2">
+                        <label className="mb-1.5 block text-caption font-medium text-foreground">{t('shopping:add.category')}</label>
+                        <select
+                            value={newItem.category}
+                            onChange={(e) => setNewItem((prev) => ({ ...prev, category: e.target.value }))}
+                            className="input-nexus py-0 text-caption"
+                        >
+                            {categories.map((category) => (
+                                <option key={category} value={category}>
+                                    {categoryLabel(category)}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+                    <div className="md:col-span-2 xl:col-span-1">
+                        <Input
+                            label={t('shopping:qty')}
+                            type="number"
+                            min="0"
+                            step="0.1"
+                            value={newItem.quantity}
+                            onChange={(e) => setNewItem((prev) => ({ ...prev, quantity: e.target.value }))}
+                            placeholder={t('shopping:add.qtyPlaceholder')}
+                        />
+                    </div>
+                    <div className="md:col-span-2 xl:col-span-1">
+                        <Input
+                            label={t('common:labels.price')}
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            value={newItem.price}
+                            onChange={(e) => setNewItem((prev) => ({ ...prev, price: e.target.value }))}
+                            placeholder={t('shopping:add.pricePlaceholder')}
+                        />
+                    </div>
+                    <div className="col-span-2 flex items-end justify-end md:col-span-4 xl:col-span-2">
+                        <Button type="submit" className="w-full md:w-auto xl:w-full">
+                            <Plus className="mr-1 h-4 w-4" />
+                            {t('common:actions.add')}
+                        </Button>
+                    </div>
+                </form>
+            </CardContent>
+        </Card>
+    );
+
+    const renderListBlock = (wrapperClassName: string) => (
+        <div className={wrapperClassName}>
+            {pendingItems.length === 0 && completedItems.length === 0 ? (
+                <div data-workspace-surface="" className="rounded-card border border-dashed border-border bg-card py-16 text-center">
+                    <ShoppingBag className="mx-auto mb-3 h-12 w-12 text-muted-foreground/30" />
+                    <h3 className="text-body font-semibold text-foreground">{t('shopping:list.emptyTitle')}</h3>
+                    <p className="text-caption text-muted-foreground">{t('shopping:list.emptySubtitle')}</p>
+                </div>
+            ) : (
+                <>
+                    {pendingItems.map((item) => (
+                        <div
+                            key={item.id}
+                            data-workspace-surface=""
+                            className="group flex items-center gap-4 rounded-card border border-border bg-card p-4 shadow-surface transition-all duration-fast ease-soft hover:border-border-strong"
+                        >
+                            <button
+                                type="button"
+                                onClick={() => toggleItem(item)}
+                                className="-m-1 flex h-8 w-8 flex-shrink-0 items-center justify-center"
+                            >
+                                <span className="flex h-6 w-6 items-center justify-center rounded-md border-2 border-input">
+                                    {item.is_checked ? <Check className="h-3.5 w-3.5 text-primary" /> : null}
+                                </span>
+                            </button>
+
+                            <div className="min-w-0 flex-1">
+                                <p className="truncate text-body font-medium text-foreground">{item.name}</p>
+                                <div className="mt-1 flex flex-wrap items-center gap-2 text-micro">
+                                    <span className="rounded-pill bg-primary-soft px-2 py-0.5 text-primary">{categoryLabel(item.category)}</span>
+
+                                    {editingQuantityId === item.id ? (
+                                        <span className="flex items-center gap-1">
+                                            <button
+                                                type="button"
+                                                aria-label={t('shopping:quantity.decrease')}
+                                                // Keeps the input focused so the blur-save is not
+                                                // triggered by pressing the stepper itself.
+                                                onMouseDown={(e) => e.preventDefault()}
+                                                onClick={() => stepDraft(-1)}
+                                                className="flex h-8 w-8 items-center justify-center rounded-md border border-border text-muted-foreground hover:border-primary hover:text-primary"
+                                            >
+                                                <Minus className="h-3 w-3" />
+                                            </button>
+                                            <input
+                                                type="number"
+                                                min="0"
+                                                step="0.1"
+                                                autoFocus
+                                                value={quantityDraft}
+                                                onChange={(e) => setQuantityDraft(e.target.value)}
+                                                onBlur={() => {
+                                                    void setItemQuantity(item, quantityDraft);
+                                                    setEditingQuantityId(null);
+                                                }}
+                                                onKeyDown={(e) => {
+                                                    if (e.key === 'Enter') {
+                                                        e.currentTarget.blur();
+                                                    }
+                                                    if (e.key === 'Escape') {
+                                                        setEditingQuantityId(null);
+                                                    }
+                                                }}
+                                                className="h-8 w-16 rounded-md border border-border bg-card px-2 py-0.5 text-center text-caption text-foreground"
+                                            />
+                                            <button
+                                                type="button"
+                                                aria-label={t('shopping:quantity.increase')}
+                                                onMouseDown={(e) => e.preventDefault()}
+                                                onClick={() => stepDraft(1)}
+                                                className="flex h-8 w-8 items-center justify-center rounded-md border border-border text-muted-foreground hover:border-primary hover:text-primary"
+                                            >
+                                                <Plus className="h-3 w-3" />
+                                            </button>
+                                            {item.unit ? <span className="text-muted-foreground">{item.unit}</span> : null}
+                                        </span>
+                                    ) : (
+                                        <button
+                                            type="button"
+                                            title={t('shopping:quantity.edit')}
+                                            onClick={() => {
+                                                setEditingQuantityId(item.id);
+                                                setQuantityDraft(item.quantity ? String(Number(item.quantity)) : '');
+                                            }}
+                                            className="min-h-8 rounded-pill border border-dashed border-border px-2.5 py-1 text-muted-foreground transition-colors hover:border-primary hover:text-primary"
+                                        >
+                                            {item.quantity
+                                                ? `${t('shopping:qty')}: ${formatQty(item.quantity)}${item.unit ? ` ${item.unit}` : ''}`
+                                                : t('shopping:quantity.unset')}
+                                        </button>
+                                    )}
+
+                                    {item.price ? <span className="text-muted-foreground">{formatCurrency(Number(item.price), currency)}</span> : null}
+                                </div>
+                            </div>
+
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => deleteItem(item.id)}
+                                className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                            >
+                                <Trash2 className="h-4 w-4" />
+                            </Button>
+                        </div>
+                    ))}
+
+                    {completedItems.length > 0 ? (
+                        <div className="rounded-card border border-dashed border-border bg-muted/20 p-4">
+                            <div className="mb-3 flex items-center justify-between">
+                                <p className="text-caption font-medium text-muted-foreground">{t('shopping:list.completed', { count: completedItems.length })}</p>
+                                <Button variant="ghost" size="sm" onClick={clearCheckedItems}>
+                                    {t('shopping:list.clean')}
+                                </Button>
+                            </div>
+                            <div className="space-y-2">
+                                {completedItems.map((item) => (
+                                    <div
+                                        key={item.id}
+                                        className="flex items-center gap-3 rounded-input border border-border bg-card px-3 py-2"
+                                    >
+                                        <button
+                                            type="button"
+                                            onClick={() => toggleItem(item)}
+                                            className="-m-1.5 flex h-8 w-8 flex-shrink-0 items-center justify-center"
+                                        >
+                                            <span className="flex h-5 w-5 items-center justify-center rounded border border-primary bg-primary">
+                                                <Check className="h-3 w-3 text-white" />
+                                            </span>
+                                        </button>
+                                        <p className="min-w-0 flex-1 truncate line-through text-caption text-muted-foreground">{item.name}</p>
+                                        {homeboxBase && item.homebox_entity_id ? (
+                                            <a
+                                                href={`${homeboxBase}/item/${item.homebox_entity_id}`}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                title={t('shopping:homebox.open')}
+                                                aria-label={t('shopping:homebox.open')}
+                                                className="flex min-h-8 flex-shrink-0 items-center gap-1 text-micro text-primary hover:underline"
+                                            >
+                                                <ExternalLink className="h-3.5 w-3.5" />
+                                                {/* A phone has no room for the sentence next to the name. */}
+                                                <span className="sm:hidden">Homebox</span>
+                                                <span className="hidden sm:inline">{t('shopping:homebox.open')}</span>
+                                            </a>
+                                        ) : homeboxBase ? (
+                                            <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                disabled={addingToHomebox === item.id}
+                                                onClick={() => addToHomebox(item)}
+                                                title={t('shopping:homebox.add')}
+                                                aria-label={t('shopping:homebox.add')}
+                                                className="flex-shrink-0 text-micro"
+                                            >
+                                                <PackagePlus className="mr-1 h-3.5 w-3.5" />
+                                                <span className="sm:hidden">Homebox</span>
+                                                <span className="hidden sm:inline">{t('shopping:homebox.add')}</span>
+                                            </Button>
+                                        ) : null}
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    ) : null}
+                </>
+            )}
+        </div>
+    );
+
+    const renderTemplatesCard = (cardClassName?: string) => (
+        <Card className={cardClassName}>
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                    <ListChecks className="h-5 w-5 text-primary" />
+                    {t('shopping:templates.title')}
+                </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-3 xl:grid-cols-1">
+                    <div className="md:col-span-2 xl:col-span-1">
+                        <Input
+                            label={t('shopping:templates.newLabel')}
+                            value={templateName}
+                            onChange={(e) => setTemplateName(e.target.value)}
+                            placeholder={t('shopping:templates.newPlaceholder')}
+                        />
+                    </div>
+                    <div className="flex items-end gap-2">
+                        <Button variant="secondary" className="w-full" onClick={openTemplateDialog}>
+                            <Save className="mr-1 h-4 w-4" />
+                            {t('shopping:templates.create')}
+                        </Button>
+                    </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-3 xl:grid-cols-1">
+                    <div className="md:col-span-2 xl:col-span-1">
+                        <label className="mb-1.5 block text-caption font-medium text-foreground">{t('shopping:templates.existing')}</label>
+                        <select
+                            value={selectedTemplateId}
+                            onChange={(e) => setSelectedTemplateId(e.target.value)}
+                            className="input-nexus py-0 text-caption"
+                        >
+                            <option value="">{t('shopping:templates.selectPlaceholder')}</option>
+                            {templates.map((template) => (
+                                <option key={template.id} value={template.id}>
+                                    {template.name} ({t('shopping:templates.optionItems', { count: template.items?.length || 0 })})
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+                    <div className="flex items-end gap-2">
+                        <Button variant="secondary" className="flex-1" onClick={applyTemplate}>
+                            {t('common:actions.apply')}
+                        </Button>
+                        <Button variant="ghost" className="text-destructive hover:bg-destructive/10" onClick={deleteTemplate}>
+                            <Trash2 className="h-4 w-4" />
+                        </Button>
+                    </div>
+                </div>
+            </CardContent>
+        </Card>
+    );
+
+    const renderTotalBar = (barClassName: string) => (
+        <div data-workspace-surface="" className={barClassName}>
+            <div className="flex items-center justify-between text-caption">
+                <span className="text-muted-foreground">{t('shopping:footer.estimatedTotal')}</span>
+                <span className="text-body font-semibold text-foreground">{formatCurrency(totalPrice, currency)}</span>
+            </div>
+        </div>
+    );
+
     return (
         <div className="mx-auto max-w-4xl space-y-6 xl:max-w-7xl">
             {error ? (
@@ -547,320 +867,58 @@ const ShoppingList: React.FC = () => {
                 )}
             </div>
 
-            {/* On a wide screen: the form and the templates on the left, the
-                list and its total on the right. The third row only absorbs
-                the height of a long list, so the two cards keep their own. */}
-            <div className="flex flex-col gap-6 xl:grid xl:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] xl:grid-rows-[auto_auto_1fr] xl:items-start">
-            <Card className="xl:col-start-1 xl:row-start-1">
-                <CardHeader>
-                    <CardTitle>{t('shopping:add.title')}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    {/* From xl up this card is a narrow column: the fields go back
-                        to the two columns they have on a phone. */}
-                    <form onSubmit={addItem} className="grid grid-cols-2 gap-3 md:grid-cols-12 md:gap-4 xl:grid-cols-2 xl:gap-3">
-                        <div className="col-span-2 md:col-span-12 xl:col-span-2">
-                            <Input
-                                label={t('common:labels.name')}
-                                type="text"
-                                value={newItem.name}
-                                onChange={(e) => setNewItem((prev) => ({ ...prev, name: e.target.value }))}
-                                placeholder={t('shopping:add.namePlaceholder')}
-                            />
-                        </div>
-
-                        {suggestions.length > 0 && (
-                            <div className="col-span-2 md:col-span-12 xl:col-span-2">
-                                <p className="mb-1.5 text-micro font-medium uppercase tracking-wide text-muted-foreground">
-                                    {t('shopping:add.suggestions')}
-                                </p>
-                                <div className="flex flex-wrap gap-1.5">
-                                    {suggestions.map(({ key, label, category }) => (
-                                        <button
-                                            key={key}
-                                            type="button"
-                                            onClick={() => applySuggestion(label, category)}
-                                            className="min-h-8 rounded-pill border border-border bg-card px-3 py-1 text-caption text-foreground transition-colors hover:border-primary hover:bg-primary-soft hover:text-primary"
-                                        >
-                                            {label}
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-                        )}
-                        <div className="col-span-2 md:col-span-4 xl:col-span-2">
-                            <label className="mb-1.5 block text-caption font-medium text-foreground">{t('shopping:add.category')}</label>
-                            <select
-                                value={newItem.category}
-                                onChange={(e) => setNewItem((prev) => ({ ...prev, category: e.target.value }))}
-                                className="input-nexus py-0 text-caption"
-                            >
-                                {categories.map((category) => (
-                                    <option key={category} value={category}>
-                                        {categoryLabel(category)}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                        <div className="md:col-span-2 xl:col-span-1">
-                            <Input
-                                label={t('shopping:qty')}
-                                type="number"
-                                min="0"
-                                step="0.1"
-                                value={newItem.quantity}
-                                onChange={(e) => setNewItem((prev) => ({ ...prev, quantity: e.target.value }))}
-                                placeholder={t('shopping:add.qtyPlaceholder')}
-                            />
-                        </div>
-                        <div className="md:col-span-2 xl:col-span-1">
-                            <Input
-                                label={t('common:labels.price')}
-                                type="number"
-                                min="0"
-                                step="0.01"
-                                value={newItem.price}
-                                onChange={(e) => setNewItem((prev) => ({ ...prev, price: e.target.value }))}
-                                placeholder={t('shopping:add.pricePlaceholder')}
-                            />
-                        </div>
-                        <div className="col-span-2 flex items-end justify-end md:col-span-4 xl:col-span-2">
-                            <Button type="submit" className="w-full md:w-auto xl:w-full">
-                                <Plus className="mr-1 h-4 w-4" />
-                                {t('common:actions.add')}
-                            </Button>
-                        </div>
-                    </form>
-                </CardContent>
-            </Card>
-
-            <div className="space-y-3 xl:col-start-2 xl:row-span-3 xl:row-start-1">
-                {pendingItems.length === 0 && completedItems.length === 0 ? (
-                    <div className="rounded-card border border-dashed border-border bg-card py-16 text-center">
-                        <ShoppingBag className="mx-auto mb-3 h-12 w-12 text-muted-foreground/30" />
-                        <h3 className="text-body font-semibold text-foreground">{t('shopping:list.emptyTitle')}</h3>
-                        <p className="text-caption text-muted-foreground">{t('shopping:list.emptySubtitle')}</p>
+            <WorkspaceBoard
+                pageId="shopping"
+                panels={[
+                    {
+                        id: 'add',
+                        title: t('shopping:add.title'),
+                        defaultW: 4,
+                        defaultX: 0,
+                        defaultY: 0,
+                        minW: 3,
+                        content: renderAddCard(),
+                    },
+                    {
+                        id: 'list',
+                        title: t('shopping:header.title'),
+                        defaultW: 8,
+                        defaultX: 4,
+                        defaultY: 0,
+                        minW: 4,
+                        content: renderListBlock('space-y-3'),
+                    },
+                    {
+                        id: 'templates',
+                        title: t('shopping:templates.title'),
+                        defaultW: 4,
+                        defaultX: 0,
+                        defaultY: 1,
+                        minW: 3,
+                        content: renderTemplatesCard(),
+                    },
+                    {
+                        id: 'summary',
+                        title: t('shopping:footer.estimatedTotal'),
+                        defaultW: 8,
+                        defaultX: 4,
+                        defaultY: 1,
+                        minW: 3,
+                        content: renderTotalBar('rounded-card border border-border bg-card px-4 py-3 shadow-surface'),
+                    },
+                ]}
+                renderStandard={() => (
+                    /* On a wide screen: the form and the templates on the left, the
+                        list and its total on the right. The third row only absorbs
+                        the height of a long list, so the two cards keep their own. */
+                    <div className="flex flex-col gap-6 xl:grid xl:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] xl:grid-rows-[auto_auto_1fr] xl:items-start">
+                        {renderAddCard('xl:col-start-1 xl:row-start-1')}
+                        {renderListBlock('space-y-3 xl:col-start-2 xl:row-span-3 xl:row-start-1')}
+                        {renderTemplatesCard('xl:col-start-1 xl:row-start-2')}
+                        {renderTotalBar('sticky bottom-20 z-20 rounded-card border border-border bg-card px-4 py-3 shadow-surface lg:bottom-4 xl:col-start-2 xl:row-start-4')}
                     </div>
-                ) : (
-                    <>
-                        {pendingItems.map((item) => (
-                            <div
-                                key={item.id}
-                                className="group flex items-center gap-4 rounded-card border border-border bg-card p-4 shadow-surface transition-all duration-fast ease-soft hover:border-border-strong"
-                            >
-                                <button
-                                    type="button"
-                                    onClick={() => toggleItem(item)}
-                                    className="-m-1 flex h-8 w-8 flex-shrink-0 items-center justify-center"
-                                >
-                                    <span className="flex h-6 w-6 items-center justify-center rounded-md border-2 border-input">
-                                        {item.is_checked ? <Check className="h-3.5 w-3.5 text-primary" /> : null}
-                                    </span>
-                                </button>
-
-                                <div className="min-w-0 flex-1">
-                                    <p className="truncate text-body font-medium text-foreground">{item.name}</p>
-                                    <div className="mt-1 flex flex-wrap items-center gap-2 text-micro">
-                                        <span className="rounded-pill bg-primary-soft px-2 py-0.5 text-primary">{categoryLabel(item.category)}</span>
-
-                                        {editingQuantityId === item.id ? (
-                                            <span className="flex items-center gap-1">
-                                                <button
-                                                    type="button"
-                                                    aria-label={t('shopping:quantity.decrease')}
-                                                    // Keeps the input focused so the blur-save is not
-                                                    // triggered by pressing the stepper itself.
-                                                    onMouseDown={(e) => e.preventDefault()}
-                                                    onClick={() => stepDraft(-1)}
-                                                    className="flex h-8 w-8 items-center justify-center rounded-md border border-border text-muted-foreground hover:border-primary hover:text-primary"
-                                                >
-                                                    <Minus className="h-3 w-3" />
-                                                </button>
-                                                <input
-                                                    type="number"
-                                                    min="0"
-                                                    step="0.1"
-                                                    autoFocus
-                                                    value={quantityDraft}
-                                                    onChange={(e) => setQuantityDraft(e.target.value)}
-                                                    onBlur={() => {
-                                                        void setItemQuantity(item, quantityDraft);
-                                                        setEditingQuantityId(null);
-                                                    }}
-                                                    onKeyDown={(e) => {
-                                                        if (e.key === 'Enter') {
-                                                            e.currentTarget.blur();
-                                                        }
-                                                        if (e.key === 'Escape') {
-                                                            setEditingQuantityId(null);
-                                                        }
-                                                    }}
-                                                    className="h-8 w-16 rounded-md border border-border bg-card px-2 py-0.5 text-center text-caption text-foreground"
-                                                />
-                                                <button
-                                                    type="button"
-                                                    aria-label={t('shopping:quantity.increase')}
-                                                    onMouseDown={(e) => e.preventDefault()}
-                                                    onClick={() => stepDraft(1)}
-                                                    className="flex h-8 w-8 items-center justify-center rounded-md border border-border text-muted-foreground hover:border-primary hover:text-primary"
-                                                >
-                                                    <Plus className="h-3 w-3" />
-                                                </button>
-                                                {item.unit ? <span className="text-muted-foreground">{item.unit}</span> : null}
-                                            </span>
-                                        ) : (
-                                            <button
-                                                type="button"
-                                                title={t('shopping:quantity.edit')}
-                                                onClick={() => {
-                                                    setEditingQuantityId(item.id);
-                                                    setQuantityDraft(item.quantity ? String(Number(item.quantity)) : '');
-                                                }}
-                                                className="min-h-8 rounded-pill border border-dashed border-border px-2.5 py-1 text-muted-foreground transition-colors hover:border-primary hover:text-primary"
-                                            >
-                                                {item.quantity
-                                                    ? `${t('shopping:qty')}: ${formatQty(item.quantity)}${item.unit ? ` ${item.unit}` : ''}`
-                                                    : t('shopping:quantity.unset')}
-                                            </button>
-                                        )}
-
-                                        {item.price ? <span className="text-muted-foreground">{formatCurrency(Number(item.price), currency)}</span> : null}
-                                    </div>
-                                </div>
-
-                                <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => deleteItem(item.id)}
-                                    className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                                >
-                                    <Trash2 className="h-4 w-4" />
-                                </Button>
-                            </div>
-                        ))}
-
-                        {completedItems.length > 0 ? (
-                            <div className="rounded-card border border-dashed border-border bg-muted/20 p-4">
-                                <div className="mb-3 flex items-center justify-between">
-                                    <p className="text-caption font-medium text-muted-foreground">{t('shopping:list.completed', { count: completedItems.length })}</p>
-                                    <Button variant="ghost" size="sm" onClick={clearCheckedItems}>
-                                        {t('shopping:list.clean')}
-                                    </Button>
-                                </div>
-                                <div className="space-y-2">
-                                    {completedItems.map((item) => (
-                                        <div
-                                            key={item.id}
-                                            className="flex items-center gap-3 rounded-input border border-border bg-card px-3 py-2"
-                                        >
-                                            <button
-                                                type="button"
-                                                onClick={() => toggleItem(item)}
-                                                className="-m-1.5 flex h-8 w-8 flex-shrink-0 items-center justify-center"
-                                            >
-                                                <span className="flex h-5 w-5 items-center justify-center rounded border border-primary bg-primary">
-                                                    <Check className="h-3 w-3 text-white" />
-                                                </span>
-                                            </button>
-                                            <p className="min-w-0 flex-1 truncate line-through text-caption text-muted-foreground">{item.name}</p>
-                                            {homeboxBase && item.homebox_entity_id ? (
-                                                <a
-                                                    href={`${homeboxBase}/item/${item.homebox_entity_id}`}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    title={t('shopping:homebox.open')}
-                                                    aria-label={t('shopping:homebox.open')}
-                                                    className="flex min-h-8 flex-shrink-0 items-center gap-1 text-micro text-primary hover:underline"
-                                                >
-                                                    <ExternalLink className="h-3.5 w-3.5" />
-                                                    {/* A phone has no room for the sentence next to the name. */}
-                                                    <span className="sm:hidden">Homebox</span>
-                                                    <span className="hidden sm:inline">{t('shopping:homebox.open')}</span>
-                                                </a>
-                                            ) : homeboxBase ? (
-                                                <Button
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    disabled={addingToHomebox === item.id}
-                                                    onClick={() => addToHomebox(item)}
-                                                    title={t('shopping:homebox.add')}
-                                                    aria-label={t('shopping:homebox.add')}
-                                                    className="flex-shrink-0 text-micro"
-                                                >
-                                                    <PackagePlus className="mr-1 h-3.5 w-3.5" />
-                                                    <span className="sm:hidden">Homebox</span>
-                                                    <span className="hidden sm:inline">{t('shopping:homebox.add')}</span>
-                                                </Button>
-                                            ) : null}
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-                        ) : null}
-                    </>
                 )}
-            </div>
-
-            <Card className="xl:col-start-1 xl:row-start-2">
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                        <ListChecks className="h-5 w-5 text-primary" />
-                        {t('shopping:templates.title')}
-                    </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    <div className="grid grid-cols-1 gap-3 md:grid-cols-3 xl:grid-cols-1">
-                        <div className="md:col-span-2 xl:col-span-1">
-                            <Input
-                                label={t('shopping:templates.newLabel')}
-                                value={templateName}
-                                onChange={(e) => setTemplateName(e.target.value)}
-                                placeholder={t('shopping:templates.newPlaceholder')}
-                            />
-                        </div>
-                        <div className="flex items-end gap-2">
-                            <Button variant="secondary" className="w-full" onClick={openTemplateDialog}>
-                                <Save className="mr-1 h-4 w-4" />
-                                {t('shopping:templates.create')}
-                            </Button>
-                        </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 gap-3 md:grid-cols-3 xl:grid-cols-1">
-                        <div className="md:col-span-2 xl:col-span-1">
-                            <label className="mb-1.5 block text-caption font-medium text-foreground">{t('shopping:templates.existing')}</label>
-                            <select
-                                value={selectedTemplateId}
-                                onChange={(e) => setSelectedTemplateId(e.target.value)}
-                                className="input-nexus py-0 text-caption"
-                            >
-                                <option value="">{t('shopping:templates.selectPlaceholder')}</option>
-                                {templates.map((template) => (
-                                    <option key={template.id} value={template.id}>
-                                        {template.name} ({t('shopping:templates.optionItems', { count: template.items?.length || 0 })})
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                        <div className="flex items-end gap-2">
-                            <Button variant="secondary" className="flex-1" onClick={applyTemplate}>
-                                {t('common:actions.apply')}
-                            </Button>
-                            <Button variant="ghost" className="text-destructive hover:bg-destructive/10" onClick={deleteTemplate}>
-                                <Trash2 className="h-4 w-4" />
-                            </Button>
-                        </div>
-                    </div>
-                </CardContent>
-            </Card>
-
-            <div className="sticky bottom-20 z-20 rounded-card border border-border bg-card px-4 py-3 shadow-surface lg:bottom-4 xl:col-start-2 xl:row-start-4">
-                <div className="flex items-center justify-between text-caption">
-                    <span className="text-muted-foreground">{t('shopping:footer.estimatedTotal')}</span>
-                    <span className="text-body font-semibold text-foreground">{formatCurrency(totalPrice, currency)}</span>
-                </div>
-            </div>
-            </div>
+            />
 
             {/* Template creation dialog */}
             <Dialog

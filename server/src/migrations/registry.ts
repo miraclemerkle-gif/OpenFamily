@@ -511,4 +511,14 @@ export const coreMigrations: readonly Migration[] = [
             )`,
         ],
     },
+    {
+        // Deployment / family-wide workspace customization: custom CSS, app-wide
+        // background (Immich, image URL, or gradient + frosted glass settings),
+        // and opt-in snap-to-grid panel layouts per page. Lives on the family
+        // owner's row; individual devices may follow it or override locally.
+        id: 'core/0025-workspace-customization',
+        statements: [
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS workspace_customization JSONB NOT NULL DEFAULT '{}'::jsonb",
+        ],
+    },
 ];

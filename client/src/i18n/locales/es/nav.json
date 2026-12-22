@@ -43,7 +43,9 @@
     "profile": "Perfil",
     "toggleTheme": "Cambiar tema",
     "logout": "Cerrar sesión",
-    "openMenu": "Abrir menú"
+    "openMenu": "Abrir menú",
+    "editLayout": "Editar diseño",
+    "doneLayout": "Listo"
   },
   "offline": "Modo sin conexión. Los datos mostrados proceden de la caché. Podrás volver a hacer cambios cuando se recupere la conexión.",
   "pageTitleFallback": "Panel",

@@ -43,7 +43,9 @@
     "profile": "Perfil",
     "toggleTheme": "Canvia el tema",
     "logout": "Tanca la sessió",
-    "openMenu": "Obre el menú"
+    "openMenu": "Obre el menú",
+    "editLayout": "Edita la disposició",
+    "doneLayout": "Fet"
   },
   "offline": "Mode fora de línia. Les dades que es mostren provenen de la memòria cau. Podràs tornar a fer canvis quan es recuperi la connexió.",
   "pageTitleFallback": "Tauler",

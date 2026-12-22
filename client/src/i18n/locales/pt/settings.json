@@ -279,5 +279,91 @@
   "notifPrefs": {
     "title": "Avise-me quando",
     "taskAssigned": "Uma tarefa for atribuída a mim"
+  },
+  "workspace": {
+    "title": "Personalização do espaço",
+    "subtitle": "Personalize fundos, CSS personalizado e layouts de painéis encaixados em grade.",
+    "savedServer": "Salvo para todo o servidor.",
+    "savedDevice": "Salvo neste dispositivo.",
+    "saveError": "Não foi possível salvar a personalização.",
+    "saveDevice": "Salvar neste dispositivo",
+    "saveServer": "Salvar no servidor",
+    "confirmReset": "Redefinir fundo, CSS personalizado e todos os layouts de painéis para o visual padrão?",
+    "resetDone": "Espaço redefinido para o padrão.",
+    "resetAll": "Redefinir tudo",
+    "layoutHint": "Para mover, redimensionar, recolher ou ocultar painéis em qualquer página, clique em \"Editar layout\" na barra superior.",
+    "scope": {
+      "label": "Perfil ativo neste navegador",
+      "server": "Seguir servidor",
+      "device": "Somente este dispositivo",
+      "serverHint": "Usa os padrões do servidor da família e atualiza ao vivo.",
+      "deviceHint": "Usa ajustes armazenados apenas neste navegador."
+    },
+    "bg": {
+      "title": "Plano de fundo do app",
+      "modes": {
+        "none": "Padrão",
+        "immich": "Immich",
+        "image": "URL de imagem",
+        "gradient": "Gradiente"
+      },
+      "immichNotConnected": "Conecte o Immich para usar suas fotos como papel de parede dinâmico.",
+      "openIntegrations": "Abrir integrações",
+      "intervalLabel": "Trocar foto a cada",
+      "intervals": {
+        "30s": "30 s",
+        "1m": "1 min",
+        "2m": "2 min",
+        "5m": "5 min",
+        "15m": "15 min",
+        "manual": "Manual"
+      },
+      "nextPhoto": "Próxima foto",
+      "imageUrlLabel": "URL do papel de parede (https://)",
+      "imageUrlHint": "Deve começar com https:// ou http://. Aplicado em todas as páginas.",
+      "gradients": {
+        "twilight": "Crepúsculo",
+        "ocean": "Oceano",
+        "forest": "Floresta",
+        "sunset": "Pôr do sol",
+        "warmPaper": "Papel quente",
+        "aurora": "Aurora"
+      },
+      "customGradientLabel": "Gradiente CSS personalizado",
+      "dimLabel": "Escurecimento do fundo",
+      "blurLabel": "Desfoque do fundo",
+      "cardOpacityLabel": "Opacidade dos painéis",
+      "cardBlurLabel": "Desfoque de vidro",
+      "disableOnMobile": "Desativar fundo em telas pequenas de celular"
+    },
+    "css": {
+      "title": "CSS personalizado",
+      "subtitle": "Adicione regras CSS no estilo Homarr para personalizar cores, cartões, espaçamento ou tipografia.",
+      "safeModeActive": "O CSS personalizado está temporariamente desativado por ?nocss=1 na URL.",
+      "placeholder": "/* Exemplo:\n.card-nexus {\n  border-radius: 20px;\n}\n*/",
+      "referenceTitle": "Referência de variáveis e seletores CSS",
+      "tokensList": "Variáveis principais: --primary, --bg, --surface-1, --surface-2, --border, --radius-card. Seletores: .card-nexus, .surface-panel, [data-workspace-header], [data-workspace-surface], [data-panel-id=\"...\"].",
+      "snippets": {
+        "glassCards": "+ Cartões de vidro",
+        "compactHeader": "+ Cabeçalho compacto",
+        "customAccent": "+ Cor de destaque"
+      },
+      "safetyNote": "Até 50 KB. @import e expressões de script são removidos. Adicione ?nocss=1 à URL para recuperar a interface.",
+      "clear": "Limpar"
+    },
+    "board": {
+      "editingTitle": "Editando layout da página",
+      "editingHint": "Arraste os cabeçalhos para encaixar painéis na grade de 12 colunas, redimensione pelo canto inferior direito (clique duplo para altura automática) ou recolha/oculte painéis.",
+      "reset": "Redefinir página",
+      "done": "Concluir",
+      "hiddenLabel": "Painéis ocultos:",
+      "dragToMove": "Arraste para mover o painel",
+      "dragToResize": "Arraste para redimensionar (clique duplo para altura automática)",
+      "narrower": "Diminuir largura",
+      "wider": "Aumentar largura",
+      "collapse": "Recolher painel",
+      "expand": "Expandir painel",
+      "hide": "Ocultar painel"
+    }
   }
 }

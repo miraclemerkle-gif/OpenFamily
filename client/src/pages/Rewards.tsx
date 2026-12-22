@@ -12,6 +12,7 @@ import {
 import { Card, CardContent, Button, Dialog, Input, Badge } from '../components/ui';
 import { format, parseISO } from 'date-fns';
 import { dateLocale, datePattern } from '../i18n/format';
+import WorkspaceBoard, { type WorkspacePanelDef } from '../components/app/WorkspaceBoard';
 
 interface RewardMember {
     id: string;
@@ -437,6 +438,148 @@ const Rewards: React.FC = () => {
             .slice(0, 6);
         const myTx = (txByMember.get(kidMember.id) || []).slice(0, 5);
 
+        const piggyNode = (
+            <Card className="overflow-hidden">
+                <div className="h-2" style={{ backgroundColor: kidMember.color }} />
+                <CardContent className="p-8 text-center">
+                    <PiggyBank className="mx-auto mb-3 h-12 w-12 text-pink-500" />
+                    <p key={kidMember.balance} className="animate-slide-up flex items-center justify-center gap-3 font-serif text-6xl tracking-tight">
+                        <Star className="h-10 w-10 text-amber-500 fill-current" />
+                        {kidMember.balance}
+                    </p>
+                    <p className="mt-2 text-body font-medium text-muted-foreground">
+                        {t('rewards:worth', { amount: formatCurrency(kidMember.currency_value, currency) })}
+                    </p>
+                    {kidMember.streak >= 2 && (
+                        <p className="mt-2 flex items-center justify-center gap-1 text-body font-medium text-orange-500">
+                            <Flame className="h-5 w-5" />
+                            {t('rewards:streak', { count: kidMember.streak })}
+                        </p>
+                    )}
+                </CardContent>
+            </Card>
+        );
+
+        const goalNode = kidGoal ? (
+            <Card className={`relative overflow-hidden ${reached ? 'border-amber-400' : ''}`}>
+                {reached && <Confetti />}
+                <CardContent className="p-6 text-center">
+                    <span className="text-5xl" aria-hidden="true">{kidGoal.emoji || '🎯'}</span>
+                    <h2 className="mt-2 text-h2">{kidGoal.title}</h2>
+                    <div className="mt-4 h-4 w-full overflow-hidden rounded-full bg-border">
+                        <div
+                            className="h-full rounded-full transition-all duration-700"
+                            style={{ width: `${percent}%`, backgroundColor: reached ? '#F59E0B' : kidMember.color }}
+                        />
+                    </div>
+                    <p className="mt-2 text-body font-semibold tabular-nums">
+                        {t('rewards:goals.progress', {
+                            current: formatCurrency(kidMember.currency_value, currency),
+                            target: formatCurrency(kidGoal.target_amount, currency),
+                        })}
+                        {' · '}{percent}%
+                    </p>
+                    {reached ? (
+                        <>
+                            <p className="mt-2 text-body font-semibold text-amber-600">{t('rewards:kid.reached')}</p>
+                            <p className="mt-1 text-caption text-muted-foreground">{t('rewards:kid.reachedHint')}</p>
+                        </>
+                    ) : (
+                        <p className="mt-1 text-caption text-muted-foreground">
+                            {t('rewards:kid.missing', { amount: formatCurrency(missing, currency) })}
+                        </p>
+                    )}
+                    <Button variant="secondary" size="sm" className="mt-4" onClick={() => openGoalDialog(kidMember, kidGoal)}>
+                        <Target className="mr-1 h-4 w-4" />
+                        {t('rewards:kid.editGoal')}
+                    </Button>
+                </CardContent>
+            </Card>
+        ) : (
+            <Card>
+                <CardContent className="p-8 text-center">
+                    <span className="text-5xl" aria-hidden="true">🌟</span>
+                    <p className="mt-3 text-body text-muted-foreground">{t('rewards:kid.noGoal')}</p>
+                    <Button className="mt-4" onClick={() => openGoalDialog(kidMember)}>
+                        <Target className="mr-2 h-4 w-4" />
+                        {t('rewards:kid.addGoal')}
+                    </Button>
+                </CardContent>
+            </Card>
+        );
+
+        const tasksNode = (
+            <Card>
+                <CardContent className="p-5">
+                    <div className="mb-3 flex items-center justify-between gap-2">
+                        <h2 className="flex items-center gap-2 text-body font-semibold">
+                            <ListChecks className="h-5 w-5 text-primary" />
+                            {t('rewards:kid.tasksTitle')}
+                        </h2>
+                        <Link to="/tasks" className="text-caption font-medium text-primary hover:underline">
+                            {t('rewards:kid.allTasks')}
+                        </Link>
+                    </div>
+                    {myTasks.length === 0 ? (
+                        <p className="text-caption text-muted-foreground">{t('rewards:kid.tasksEmpty')}</p>
+                    ) : (
+                        <ul className="space-y-2">
+                            {myTasks.map((task) => (
+                                <li key={task.id} className="flex items-center gap-3 rounded-input border border-border bg-card px-3 py-2.5">
+                                    <span className="min-w-[10rem] flex-1 truncate font-medium">{task.title}</span>
+                                    {task.pending_approval && (
+                                        <Badge variant="warning" className="flex items-center gap-1">
+                                            <Hourglass className="h-3 w-3" />
+                                            {t('rewards:kid.pendingBadge')}
+                                        </Badge>
+                                    )}
+                                    {task.points > 0 && (
+                                        <Badge variant="primary" className="flex items-center gap-1">
+                                            <Star className="h-3 w-3 fill-current" />
+                                            {task.points}
+                                        </Badge>
+                                    )}
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </CardContent>
+            </Card>
+        );
+
+        const historyNode = myTx.length > 0 ? (
+            <Card>
+                <CardContent className="p-5">
+                    <h2 className="mb-3 text-body font-semibold">{t('rewards:kid.historyTitle')}</h2>
+                    <ul className="space-y-1.5">
+                        {myTx.map((tx) => (
+                            <li key={tx.id} className="flex items-center gap-2 text-caption">
+                                {txIcon(tx.type)}
+                                <span className="min-w-0 flex-1 truncate text-muted-foreground">
+                                    {tx.note || t(`rewards:types.${tx.type}`)}
+                                </span>
+                                <span className="shrink-0 text-micro text-muted-foreground">
+                                    {format(parseISO(tx.created_at), datePattern('dd MMM'), { locale: dateLocale() })}
+                                </span>
+                                <span className={`shrink-0 font-semibold tabular-nums ${tx.points >= 0 ? 'text-success' : 'text-danger'}`}>
+                                    {tx.points >= 0 ? `+${tx.points}` : tx.points}
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                </CardContent>
+            </Card>
+        ) : null;
+
+        const kidPanels: WorkspacePanelDef[] = [
+            { id: 'piggy', title: t('rewards:title'), defaultW: 6, minW: 4, content: piggyNode },
+            { id: 'goal', title: kidGoal ? kidGoal.title : t('rewards:kid.addGoal'), defaultW: 6, minW: 4, content: goalNode },
+            { id: 'tasks', title: t('rewards:kid.tasksTitle'), defaultW: 12, minW: 4, content: tasksNode },
+        ];
+        if (historyNode) {
+            kidPanels.push({ id: 'history', title: t('rewards:kid.historyTitle'), defaultW: 12, minW: 4, content: historyNode });
+        }
+
         return (
             <div className="max-w-3xl mx-auto space-y-6">
                 {error ? (
@@ -450,143 +593,227 @@ const Rewards: React.FC = () => {
                     <p className="mt-1 text-body text-muted-foreground">{t('rewards:kid.subtitle')}</p>
                 </div>
 
-                {/* Piggy bank */}
-                <Card className="overflow-hidden">
-                    <div className="h-2" style={{ backgroundColor: kidMember.color }} />
-                    <CardContent className="p-8 text-center">
-                        <PiggyBank className="mx-auto mb-3 h-12 w-12 text-pink-500" />
-                        <p key={kidMember.balance} className="animate-slide-up flex items-center justify-center gap-3 font-serif text-6xl tracking-tight">
-                            <Star className="h-10 w-10 text-amber-500 fill-current" />
-                            {kidMember.balance}
-                        </p>
-                        <p className="mt-2 text-body font-medium text-muted-foreground">
-                            {t('rewards:worth', { amount: formatCurrency(kidMember.currency_value, currency) })}
-                        </p>
-                        {kidMember.streak >= 2 && (
-                            <p className="mt-2 flex items-center justify-center gap-1 text-body font-medium text-orange-500">
-                                <Flame className="h-5 w-5" />
-                                {t('rewards:streak', { count: kidMember.streak })}
-                            </p>
-                        )}
-                    </CardContent>
-                </Card>
-
-                {/* Savings goal — the hero element */}
-                {kidGoal ? (
-                    <Card className={`relative overflow-hidden ${reached ? 'border-amber-400' : ''}`}>
-                        {reached && <Confetti />}
-                        <CardContent className="p-6 text-center">
-                            <span className="text-5xl" aria-hidden="true">{kidGoal.emoji || '🎯'}</span>
-                            <h2 className="mt-2 text-h2">{kidGoal.title}</h2>
-                            <div className="mt-4 h-4 w-full overflow-hidden rounded-full bg-border">
-                                <div
-                                    className="h-full rounded-full transition-all duration-700"
-                                    style={{ width: `${percent}%`, backgroundColor: reached ? '#F59E0B' : kidMember.color }}
-                                />
-                            </div>
-                            <p className="mt-2 text-body font-semibold tabular-nums">
-                                {t('rewards:goals.progress', {
-                                    current: formatCurrency(kidMember.currency_value, currency),
-                                    target: formatCurrency(kidGoal.target_amount, currency),
-                                })}
-                                {' · '}{percent}%
-                            </p>
-                            {reached ? (
-                                <>
-                                    <p className="mt-2 text-body font-semibold text-amber-600">{t('rewards:kid.reached')}</p>
-                                    <p className="mt-1 text-caption text-muted-foreground">{t('rewards:kid.reachedHint')}</p>
-                                </>
-                            ) : (
-                                <p className="mt-1 text-caption text-muted-foreground">
-                                    {t('rewards:kid.missing', { amount: formatCurrency(missing, currency) })}
-                                </p>
-                            )}
-                            <Button variant="secondary" size="sm" className="mt-4" onClick={() => openGoalDialog(kidMember, kidGoal)}>
-                                <Target className="mr-1 h-4 w-4" />
-                                {t('rewards:kid.editGoal')}
-                            </Button>
-                        </CardContent>
-                    </Card>
-                ) : (
-                    <Card>
-                        <CardContent className="p-8 text-center">
-                            <span className="text-5xl" aria-hidden="true">🌟</span>
-                            <p className="mt-3 text-body text-muted-foreground">{t('rewards:kid.noGoal')}</p>
-                            <Button className="mt-4" onClick={() => openGoalDialog(kidMember)}>
-                                <Target className="mr-2 h-4 w-4" />
-                                {t('rewards:kid.addGoal')}
-                            </Button>
-                        </CardContent>
-                    </Card>
-                )}
-
-                {/* The child's tasks (read-only) */}
-                <Card>
-                    <CardContent className="p-5">
-                        <div className="mb-3 flex items-center justify-between gap-2">
-                            <h2 className="flex items-center gap-2 text-body font-semibold">
-                                <ListChecks className="h-5 w-5 text-primary" />
-                                {t('rewards:kid.tasksTitle')}
-                            </h2>
-                            <Link to="/tasks" className="text-caption font-medium text-primary hover:underline">
-                                {t('rewards:kid.allTasks')}
-                            </Link>
+                <WorkspaceBoard
+                    pageId="rewards-kid"
+                    panels={kidPanels}
+                    renderStandard={() => (
+                        <div className="space-y-6">
+                            {piggyNode}
+                            {goalNode}
+                            {tasksNode}
+                            {historyNode}
                         </div>
-                        {myTasks.length === 0 ? (
-                            <p className="text-caption text-muted-foreground">{t('rewards:kid.tasksEmpty')}</p>
-                        ) : (
-                            <ul className="space-y-2">
-                                {myTasks.map((task) => (
-                                    <li key={task.id} className="flex items-center gap-3 rounded-input border border-border bg-card px-3 py-2.5">
-                                        <span className="min-w-[10rem] flex-1 truncate font-medium">{task.title}</span>
-                                        {task.pending_approval && (
-                                            <Badge variant="warning" className="flex items-center gap-1">
-                                                <Hourglass className="h-3 w-3" />
-                                                {t('rewards:kid.pendingBadge')}
-                                            </Badge>
-                                        )}
-                                        {task.points > 0 && (
-                                            <Badge variant="primary" className="flex items-center gap-1">
-                                                <Star className="h-3 w-3 fill-current" />
-                                                {task.points}
-                                            </Badge>
-                                        )}
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
-                    </CardContent>
-                </Card>
-
-                {/* Simplified history */}
-                {myTx.length > 0 && (
-                    <Card>
-                        <CardContent className="p-5">
-                            <h2 className="mb-3 text-body font-semibold">{t('rewards:kid.historyTitle')}</h2>
-                            <ul className="space-y-1.5">
-                                {myTx.map((tx) => (
-                                    <li key={tx.id} className="flex items-center gap-2 text-caption">
-                                        {txIcon(tx.type)}
-                                        <span className="min-w-0 flex-1 truncate text-muted-foreground">
-                                            {tx.note || t(`rewards:types.${tx.type}`)}
-                                        </span>
-                                        <span className="shrink-0 text-micro text-muted-foreground">
-                                            {format(parseISO(tx.created_at), datePattern('dd MMM'), { locale: dateLocale() })}
-                                        </span>
-                                        <span className={`shrink-0 font-semibold tabular-nums ${tx.points >= 0 ? 'text-success' : 'text-danger'}`}>
-                                            {tx.points >= 0 ? `+${tx.points}` : tx.points}
-                                        </span>
-                                    </li>
-                                ))}
-                            </ul>
-                        </CardContent>
-                    </Card>
-                )}
+                    )}
+                />
 
                 {goalDialog}
             </div>
         );
     }
+
+    const approvalsNode = isParent && (summary?.pending_tasks || []).length > 0 ? (
+        <Card className="border-amber-300 bg-amber-50/50 dark:border-amber-900 dark:bg-amber-950/20">
+            <CardContent className="p-4">
+                <h2 className="mb-3 flex items-center gap-2 text-body font-semibold">
+                    <Hourglass className="h-5 w-5 text-warning" />
+                    {t('rewards:approvals.title', { count: summary!.pending_tasks.length })}
+                </h2>
+                <ul className="space-y-2">
+                    {summary!.pending_tasks.map((task) => (
+                        <li key={task.id} className="flex flex-wrap items-center gap-3 rounded-input bg-card px-3 py-2.5 border border-border">
+                            <span className="min-w-[10rem] flex-1 truncate font-medium">{task.title}</span>
+                            {task.assigned_to_members.map((m) => (
+                                <Badge key={m.id} variant="primary" className="flex items-center gap-1">
+                                    <span className="h-2 w-2 rounded-full" style={{ backgroundColor: m.color }} />
+                                    {m.name}
+                                </Badge>
+                            ))}
+                            <Badge variant="warning" className="flex items-center gap-1">
+                                <Star className="h-3 w-3 fill-current" />
+                                {task.points}
+                            </Badge>
+                            <div className="flex items-center gap-2">
+                                <Button variant="secondary" size="sm" onClick={() => handleApprove(task.id)} className="text-success">
+                                    <Check className="h-4 w-4 mr-1" />
+                                    {t('rewards:approvals.approve')}
+                                </Button>
+                                <Button variant="ghost" size="sm" onClick={() => handleReject(task.id)} className="text-destructive">
+                                    <X className="h-4 w-4 mr-1" />
+                                    {t('rewards:approvals.reject')}
+                                </Button>
+                            </div>
+                        </li>
+                    ))}
+                </ul>
+            </CardContent>
+        </Card>
+    ) : null;
+
+    const membersGridNode = visibleMembers.length === 0 ? (
+        <Card>
+            <CardContent className="p-8 text-center">
+                <PiggyBank className="h-12 w-12 text-muted-foreground mx-auto mb-3 opacity-50" />
+                <p className="text-muted-foreground">{t('rewards:empty')}</p>
+            </CardContent>
+        </Card>
+    ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {visibleMembers.map((member) => {
+                const memberTx = (txByMember.get(member.id) || []).slice(0, 5);
+                return (
+                    <Card key={member.id} className="overflow-hidden">
+                        <div className="h-1.5" style={{ backgroundColor: member.color }} />
+                        <CardContent className="p-5">
+                            <div className="flex items-start justify-between gap-3">
+                                <div className="flex items-center gap-3">
+                                    <div
+                                        className="flex h-11 w-11 items-center justify-center rounded-full text-white text-body font-semibold"
+                                        style={{ backgroundColor: member.color }}
+                                    >
+                                        {member.name.charAt(0)}
+                                    </div>
+                                    <div>
+                                        <p className="text-body font-semibold">{member.name}</p>
+                                        {member.streak >= 2 && (
+                                            <p className="flex items-center gap-1 text-caption text-orange-500">
+                                                <Flame className="h-4 w-4" />
+                                                {t('rewards:streak', { count: member.streak })}
+                                            </p>
+                                        )}
+                                    </div>
+                                </div>
+                                {member.pending_count > 0 && (
+                                    <Badge variant="warning" className="flex items-center gap-1">
+                                        <Hourglass className="h-3 w-3" />
+                                        {t('rewards:pendingCount', { count: member.pending_count })}
+                                    </Badge>
+                                )}
+                            </div>
+
+                            {/* In a narrow card the two buttons go under the balance
+                                instead of crushing it. */}
+                            <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
+                                <div key={member.balance} className="animate-slide-up whitespace-nowrap">
+                                    <p className="flex items-center gap-2 font-serif text-4xl tracking-tight">
+                                        <Star className="h-7 w-7 text-amber-500 fill-current" />
+                                        {member.balance}
+                                    </p>
+                                    <p className="mt-1 text-caption text-muted-foreground">
+                                        {t('rewards:worth', { amount: formatCurrency(member.currency_value, currency) })}
+                                    </p>
+                                </div>
+                                {isParent && (
+                                    <div className="ml-auto flex items-center gap-2">
+                                        <Button variant="secondary" size="sm" onClick={() => openAdjust(member)}>
+                                            <SlidersHorizontal className="h-4 w-4 mr-1" />
+                                            {t('rewards:actions.adjust')}
+                                        </Button>
+                                        <Button size="sm" onClick={() => openRedeem(member)} disabled={member.balance <= 0}>
+                                            <Coins className="h-4 w-4 mr-1" />
+                                            {t('rewards:actions.redeem')}
+                                        </Button>
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Savings goal */}
+                            {(() => {
+                                const goal = activeGoalByMember.get(member.id);
+                                if (!goal) {
+                                    return isParent ? (
+                                        <button
+                                            type="button"
+                                            onClick={() => openGoalDialog(member)}
+                                            className="mt-4 flex w-full items-center justify-center gap-2 rounded-input border border-dashed border-border px-3 py-2 text-caption text-muted-foreground transition-colors hover:border-primary hover:text-primary"
+                                        >
+                                            <Target className="h-4 w-4" />
+                                            {t('rewards:goals.add')}
+                                        </button>
+                                    ) : null;
+                                }
+                                const reached = goalReached(member, goal);
+                                const percent = goalPercent(member, goal);
+                                return (
+                                    <div className={`mt-4 rounded-input border px-3 py-3 ${reached ? 'border-amber-400 bg-amber-50/60 dark:bg-amber-950/20' : 'border-border bg-surface-2'}`}>
+                                        <div className="flex items-center justify-between gap-2">
+                                            <button
+                                                type="button"
+                                                onClick={() => openGoalDialog(member, goal)}
+                                                disabled={!isParent}
+                                                className="flex min-w-0 items-center gap-2 text-left"
+                                                title={isParent ? t('rewards:goals.editTitle') : undefined}
+                                            >
+                                                <span className="text-xl" aria-hidden="true">{goal.emoji || '🎯'}</span>
+                                                <span className="truncate text-caption font-semibold">{goal.title}</span>
+                                            </button>
+                                            <span className="shrink-0 text-caption font-semibold tabular-nums">{percent}%</span>
+                                        </div>
+                                        <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-border">
+                                            <div
+                                                className="h-full rounded-full transition-all duration-700"
+                                                style={{ width: `${percent}%`, backgroundColor: reached ? '#F59E0B' : member.color }}
+                                            />
+                                        </div>
+                                        <div className="mt-1.5 flex items-center justify-between gap-2">
+                                            <span className="text-micro text-muted-foreground tabular-nums">
+                                                {t('rewards:goals.progress', {
+                                                    current: formatCurrency(member.currency_value, currency),
+                                                    target: formatCurrency(goal.target_amount, currency),
+                                                })}
+                                            </span>
+                                            {isParent && reached && (
+                                                <Button size="sm" onClick={() => handleAchieveGoal(goal)}>
+                                                    <Trophy className="mr-1 h-4 w-4" />
+                                                    {t('rewards:goals.markAchieved')}
+                                                </Button>
+                                            )}
+                                        </div>
+                                    </div>
+                                );
+                            })()}
+
+                            {memberTx.length > 0 && (
+                                <ul className="mt-4 space-y-1.5 border-t border-border pt-3">
+                                    {memberTx.map((tx) => (
+                                        <li key={tx.id} className="flex items-center gap-2 text-caption">
+                                            {txIcon(tx.type)}
+                                            <span className="min-w-0 flex-1 truncate text-muted-foreground">
+                                                {tx.note || t(`rewards:types.${tx.type}`)}
+                                            </span>
+                                            <span className="shrink-0 text-micro text-muted-foreground">
+                                                {format(parseISO(tx.created_at), datePattern('dd MMM'), { locale: dateLocale() })}
+                                            </span>
+                                            <span className={`shrink-0 font-semibold tabular-nums ${tx.points >= 0 ? 'text-success' : 'text-danger'}`}>
+                                                {tx.points >= 0 ? `+${tx.points}` : tx.points}
+                                            </span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </CardContent>
+                    </Card>
+                );
+            })}
+        </div>
+    );
+
+    const parentPanels: WorkspacePanelDef[] = [];
+    if (approvalsNode) {
+        parentPanels.push({
+            id: 'approvals',
+            title: t('rewards:approvals.title', { count: summary!.pending_tasks.length }),
+            defaultW: 12,
+            minW: 4,
+            content: approvalsNode,
+        });
+    }
+    parentPanels.push({
+        id: 'members',
+        title: t('rewards:title'),
+        defaultW: 12,
+        minW: 4,
+        content: membersGridNode,
+    });
 
     return (
         <div className="max-w-6xl mx-auto space-y-6">
@@ -612,193 +839,16 @@ const Rewards: React.FC = () => {
                 )}
             </div>
 
-            {/* Parent-only approvals queue */}
-            {isParent && (summary?.pending_tasks || []).length > 0 && (
-                <Card className="border-amber-300 bg-amber-50/50 dark:border-amber-900 dark:bg-amber-950/20">
-                    <CardContent className="p-4">
-                        <h2 className="mb-3 flex items-center gap-2 text-body font-semibold">
-                            <Hourglass className="h-5 w-5 text-warning" />
-                            {t('rewards:approvals.title', { count: summary!.pending_tasks.length })}
-                        </h2>
-                        <ul className="space-y-2">
-                            {summary!.pending_tasks.map((task) => (
-                                <li key={task.id} className="flex flex-wrap items-center gap-3 rounded-input bg-card px-3 py-2.5 border border-border">
-                                    <span className="min-w-[10rem] flex-1 truncate font-medium">{task.title}</span>
-                                    {task.assigned_to_members.map((m) => (
-                                        <Badge key={m.id} variant="primary" className="flex items-center gap-1">
-                                            <span className="h-2 w-2 rounded-full" style={{ backgroundColor: m.color }} />
-                                            {m.name}
-                                        </Badge>
-                                    ))}
-                                    <Badge variant="warning" className="flex items-center gap-1">
-                                        <Star className="h-3 w-3 fill-current" />
-                                        {task.points}
-                                    </Badge>
-                                    <div className="flex items-center gap-2">
-                                        <Button variant="secondary" size="sm" onClick={() => handleApprove(task.id)} className="text-success">
-                                            <Check className="h-4 w-4 mr-1" />
-                                            {t('rewards:approvals.approve')}
-                                        </Button>
-                                        <Button variant="ghost" size="sm" onClick={() => handleReject(task.id)} className="text-destructive">
-                                            <X className="h-4 w-4 mr-1" />
-                                            {t('rewards:approvals.reject')}
-                                        </Button>
-                                    </div>
-                                </li>
-                            ))}
-                        </ul>
-                    </CardContent>
-                </Card>
-            )}
-
-            {/* Member cards */}
-            {visibleMembers.length === 0 ? (
-                <Card>
-                    <CardContent className="p-8 text-center">
-                        <PiggyBank className="h-12 w-12 text-muted-foreground mx-auto mb-3 opacity-50" />
-                        <p className="text-muted-foreground">{t('rewards:empty')}</p>
-                    </CardContent>
-                </Card>
-            ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {visibleMembers.map((member) => {
-                        const memberTx = (txByMember.get(member.id) || []).slice(0, 5);
-                        return (
-                            <Card key={member.id} className="overflow-hidden">
-                                <div className="h-1.5" style={{ backgroundColor: member.color }} />
-                                <CardContent className="p-5">
-                                    <div className="flex items-start justify-between gap-3">
-                                        <div className="flex items-center gap-3">
-                                            <div
-                                                className="flex h-11 w-11 items-center justify-center rounded-full text-white text-body font-semibold"
-                                                style={{ backgroundColor: member.color }}
-                                            >
-                                                {member.name.charAt(0)}
-                                            </div>
-                                            <div>
-                                                <p className="text-body font-semibold">{member.name}</p>
-                                                {member.streak >= 2 && (
-                                                    <p className="flex items-center gap-1 text-caption text-orange-500">
-                                                        <Flame className="h-4 w-4" />
-                                                        {t('rewards:streak', { count: member.streak })}
-                                                    </p>
-                                                )}
-                                            </div>
-                                        </div>
-                                        {member.pending_count > 0 && (
-                                            <Badge variant="warning" className="flex items-center gap-1">
-                                                <Hourglass className="h-3 w-3" />
-                                                {t('rewards:pendingCount', { count: member.pending_count })}
-                                            </Badge>
-                                        )}
-                                    </div>
-
-                                    {/* In a narrow card the two buttons go under the balance
-                                        instead of crushing it. */}
-                                    <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
-                                        <div key={member.balance} className="animate-slide-up whitespace-nowrap">
-                                            <p className="flex items-center gap-2 font-serif text-4xl tracking-tight">
-                                                <Star className="h-7 w-7 text-amber-500 fill-current" />
-                                                {member.balance}
-                                            </p>
-                                            <p className="mt-1 text-caption text-muted-foreground">
-                                                {t('rewards:worth', { amount: formatCurrency(member.currency_value, currency) })}
-                                            </p>
-                                        </div>
-                                        {isParent && (
-                                            <div className="ml-auto flex items-center gap-2">
-                                                <Button variant="secondary" size="sm" onClick={() => openAdjust(member)}>
-                                                    <SlidersHorizontal className="h-4 w-4 mr-1" />
-                                                    {t('rewards:actions.adjust')}
-                                                </Button>
-                                                <Button size="sm" onClick={() => openRedeem(member)} disabled={member.balance <= 0}>
-                                                    <Coins className="h-4 w-4 mr-1" />
-                                                    {t('rewards:actions.redeem')}
-                                                </Button>
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    {/* Savings goal */}
-                                    {(() => {
-                                        const goal = activeGoalByMember.get(member.id);
-                                        if (!goal) {
-                                            return isParent ? (
-                                                <button
-                                                    type="button"
-                                                    onClick={() => openGoalDialog(member)}
-                                                    className="mt-4 flex w-full items-center justify-center gap-2 rounded-input border border-dashed border-border px-3 py-2 text-caption text-muted-foreground transition-colors hover:border-primary hover:text-primary"
-                                                >
-                                                    <Target className="h-4 w-4" />
-                                                    {t('rewards:goals.add')}
-                                                </button>
-                                            ) : null;
-                                        }
-                                        const reached = goalReached(member, goal);
-                                        const percent = goalPercent(member, goal);
-                                        return (
-                                            <div className={`mt-4 rounded-input border px-3 py-3 ${reached ? 'border-amber-400 bg-amber-50/60 dark:bg-amber-950/20' : 'border-border bg-surface-2'}`}>
-                                                <div className="flex items-center justify-between gap-2">
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => openGoalDialog(member, goal)}
-                                                        disabled={!isParent}
-                                                        className="flex min-w-0 items-center gap-2 text-left"
-                                                        title={isParent ? t('rewards:goals.editTitle') : undefined}
-                                                    >
-                                                        <span className="text-xl" aria-hidden="true">{goal.emoji || '🎯'}</span>
-                                                        <span className="truncate text-caption font-semibold">{goal.title}</span>
-                                                    </button>
-                                                    <span className="shrink-0 text-caption font-semibold tabular-nums">{percent}%</span>
-                                                </div>
-                                                <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-border">
-                                                    <div
-                                                        className="h-full rounded-full transition-all duration-700"
-                                                        style={{ width: `${percent}%`, backgroundColor: reached ? '#F59E0B' : member.color }}
-                                                    />
-                                                </div>
-                                                <div className="mt-1.5 flex items-center justify-between gap-2">
-                                                    <span className="text-micro text-muted-foreground tabular-nums">
-                                                        {t('rewards:goals.progress', {
-                                                            current: formatCurrency(member.currency_value, currency),
-                                                            target: formatCurrency(goal.target_amount, currency),
-                                                        })}
-                                                    </span>
-                                                    {isParent && reached && (
-                                                        <Button size="sm" onClick={() => handleAchieveGoal(goal)}>
-                                                            <Trophy className="mr-1 h-4 w-4" />
-                                                            {t('rewards:goals.markAchieved')}
-                                                        </Button>
-                                                    )}
-                                                </div>
-                                            </div>
-                                        );
-                                    })()}
-
-                                    {memberTx.length > 0 && (
-                                        <ul className="mt-4 space-y-1.5 border-t border-border pt-3">
-                                            {memberTx.map((tx) => (
-                                                <li key={tx.id} className="flex items-center gap-2 text-caption">
-                                                    {txIcon(tx.type)}
-                                                    <span className="min-w-0 flex-1 truncate text-muted-foreground">
-                                                        {tx.note || t(`rewards:types.${tx.type}`)}
-                                                    </span>
-                                                    <span className="shrink-0 text-micro text-muted-foreground">
-                                                        {format(parseISO(tx.created_at), datePattern('dd MMM'), { locale: dateLocale() })}
-                                                    </span>
-                                                    <span className={`shrink-0 font-semibold tabular-nums ${tx.points >= 0 ? 'text-success' : 'text-danger'}`}>
-                                                        {tx.points >= 0 ? `+${tx.points}` : tx.points}
-                                                    </span>
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    )}
-                                </CardContent>
-                            </Card>
-                        );
-                    })}
-                </div>
-            )}
+            <WorkspaceBoard
+                pageId="rewards"
+                panels={parentPanels}
+                renderStandard={() => (
+                    <div className="space-y-6">
+                        {approvalsNode}
+                        {membersGridNode}
+                    </div>
+                )}
+            />
 
             {/* Goal dialog (add / edit / delete) */}
             {goalDialog}

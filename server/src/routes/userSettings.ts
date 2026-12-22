@@ -3,6 +3,8 @@ import { query } from '../db';
 import { authMiddleware, AuthRequest, requireParent } from '../middleware/auth';
 import { isLanguageCode } from '../lib/languages';
 import { canonicalTimeZone, forgetFamilyTimeZones, isTimeZone, serverTimeZone } from '../lib/timeZone';
+import { broadcast } from '../lib/broadcaster';
+import { mergeWorkspaceCustomization, parseWorkspaceCustomization } from '../lib/workspaceCustomization';
 
 const router = Router();
 
@@ -331,6 +333,54 @@ router.put('/dashboard-prefs', authMiddleware, async (req: AuthRequest, res) => 
         return res.json({ success: true, data: parseDashboardPrefs(result.rows[0].dashboard_prefs) });
     } catch (error) {
         console.error('Update dashboard prefs error:', error);
+        return res.status(500).json({ success: false, error: 'Internal server error' });
+    }
+});
+
+// Deployment / family-wide workspace customization (Custom CSS, app-wide
+// background, and opt-in per-page snap-to-grid panel layouts). Stored on the
+// family owner's row (req.userId) so every device on this deployment can follow
+// it, while individual devices may also override locally.
+// GET /api/auth/workspace-customization
+router.get('/workspace-customization', authMiddleware, async (req: AuthRequest, res) => {
+    try {
+        const result = await query('SELECT workspace_customization FROM users WHERE id = $1', [req.userId]);
+        if (result.rows.length === 0) {
+            return res.status(404).json({ success: false, error: 'User not found' });
+        }
+        return res.json({
+            success: true,
+            data: parseWorkspaceCustomization(result.rows[0].workspace_customization),
+        });
+    } catch (error) {
+        console.error('Get workspace customization error:', error);
+        return res.status(500).json({ success: false, error: 'Internal server error' });
+    }
+});
+
+// PUT /api/auth/workspace-customization (parents only)
+// Accepts partial updates: { customCss?, background?, pageLayouts?, pageLayout?: { pageId, items } }
+router.put('/workspace-customization', authMiddleware, requireParent, async (req: AuthRequest, res) => {
+    try {
+        const body = req.body as Record<string, unknown> | undefined;
+        if (!body || typeof body !== 'object' || Array.isArray(body)) {
+            return res.status(400).json({ success: false, error: 'Invalid payload' });
+        }
+        const currentRes = await query('SELECT workspace_customization FROM users WHERE id = $1', [req.userId]);
+        if (currentRes.rows.length === 0) {
+            return res.status(404).json({ success: false, error: 'User not found' });
+        }
+        const current = parseWorkspaceCustomization(currentRes.rows[0].workspace_customization);
+        const merged = mergeWorkspaceCustomization(current, body);
+        const updated = await query(
+            'UPDATE users SET workspace_customization = $1::jsonb WHERE id = $2 RETURNING workspace_customization',
+            [JSON.stringify(merged), req.userId],
+        );
+        const data = parseWorkspaceCustomization(updated.rows[0].workspace_customization);
+        broadcast(req.userId!, { type: 'update', entity: 'workspace', action: 'updated' });
+        return res.json({ success: true, data });
+    } catch (error) {
+        console.error('Update workspace customization error:', error);
         return res.status(500).json({ success: false, error: 'Internal server error' });
     }
 });

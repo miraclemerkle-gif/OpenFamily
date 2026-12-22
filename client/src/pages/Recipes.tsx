@@ -9,6 +9,7 @@ import { cn } from '../lib/utils';
 import { cleanIngredientForShopping, parseIngredientForShopping } from '../lib/ingredientParser';
 import { formatNumber } from '../i18n/format';
 import { foldText, matchesWords } from '../lib/textSearch';
+import WorkspaceBoard from '../components/app/WorkspaceBoard';
 
 /** Recipe returned by POST /api/ai/refine-recipe — a subset of ImportedRecipe:
  *  the model reorganises what it was given, it does not invent tags or an image. */
@@ -576,208 +577,226 @@ const Recipes: React.FC = () => {
                 </div>
             </div>
 
-            {/* Filters */}
-            <Card className="overflow-hidden">
-                <CardContent className="p-3 lg:p-4">
-                    <div className="flex flex-col gap-3">
-                        <div className="flex items-center gap-2">
-                            <div className="relative flex-1">
-                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                                <Input
-                                    value={searchQuery}
-                                    onChange={(e) => setSearchQuery(e.target.value)}
-                                    placeholder={t('recipes:searchPlaceholder')}
-                                    className="pl-10 h-10 text-body-sm"
-                                />
-                            </div>
-                            <Button
-                                type="button"
-                                variant={showMobileFilters || filterCategory || filterDifficulty || filterDuration || ingredientFilter.length > 0 ? 'primary' : 'secondary'}
-                                size="sm"
-                                onClick={() => setShowMobileFilters((prev) => !prev)}
-                                className="lg:hidden flex-shrink-0 h-10 px-3 whitespace-nowrap"
-                            >
-                                <Filter className="h-4 w-4 mr-1.5" />
-                                {t('recipes:filters.toggle')}
-                                {(filterCategory || filterDifficulty || filterDuration || ingredientFilter.length > 0) && (
-                                    <span className="ml-1.5 w-2 h-2 rounded-full bg-white inline-block" />
-                                )}
-                            </Button>
-                        </div>
+            {(() => {
+                const filtersCard = (
+                    <Card className="overflow-hidden">
+                        <CardContent className="p-3 lg:p-4">
+                            <div className="flex flex-col gap-3">
+                                <div className="flex items-center gap-2">
+                                    <div className="relative flex-1">
+                                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                        <Input
+                                            value={searchQuery}
+                                            onChange={(e) => setSearchQuery(e.target.value)}
+                                            placeholder={t('recipes:searchPlaceholder')}
+                                            className="pl-10 h-10 text-body-sm"
+                                        />
+                                    </div>
+                                    <Button
+                                        type="button"
+                                        variant={showMobileFilters || filterCategory || filterDifficulty || filterDuration || ingredientFilter.length > 0 ? 'primary' : 'secondary'}
+                                        size="sm"
+                                        onClick={() => setShowMobileFilters((prev) => !prev)}
+                                        className="lg:hidden flex-shrink-0 h-10 px-3 whitespace-nowrap"
+                                    >
+                                        <Filter className="h-4 w-4 mr-1.5" />
+                                        {t('recipes:filters.toggle')}
+                                        {(filterCategory || filterDifficulty || filterDuration || ingredientFilter.length > 0) && (
+                                            <span className="ml-1.5 w-2 h-2 rounded-full bg-white inline-block" />
+                                        )}
+                                    </Button>
+                                </div>
 
-                        {/* Filter Selects Grid */}
-                        <div
-                            className={cn(
-                                'grid gap-3 transition-all duration-200',
-                                showMobileFilters ? 'grid-cols-1 border-t border-border/50 pt-3' : 'hidden lg:grid lg:grid-cols-3'
-                            )}
-                        >
-                            <Select
-                                value={filterCategory}
-                                onValueChange={setFilterCategory}
-                                options={[{ value: '', label: t('recipes:allCategories') }, ...CATEGORIES]}
-                            />
-                            <Select
-                                value={filterDifficulty}
-                                onValueChange={setFilterDifficulty}
-                                options={[{ value: '', label: t('recipes:allDifficulties') }, ...DIFFICULTIES]}
-                            />
-                            <Select
-                                value={filterDuration}
-                                onValueChange={setFilterDuration}
-                                options={[{ value: '', label: t('recipes:anyDuration') }, ...DURATIONS]}
-                            />
-                            <div className="lg:col-span-3">
-                                <label
-                                    className="flex min-h-10 cursor-text flex-wrap items-center gap-1.5 rounded-input border border-input bg-card px-3 py-1.5 focus-within:border-primary"
+                                {/* Filter Selects Grid */}
+                                <div
+                                    className={cn(
+                                        'grid gap-3 transition-all duration-200',
+                                        showMobileFilters ? 'grid-cols-1 border-t border-border/50 pt-3' : 'hidden lg:grid lg:grid-cols-3'
+                                    )}
                                 >
-                                    <Carrot className="h-4 w-4 flex-shrink-0 text-muted-foreground" aria-hidden />
-                                    {ingredientFilter.map((term) => (
-                                        <span key={term} className="inline-flex items-center gap-1 rounded-pill bg-primary-soft py-0.5 pl-2.5 pr-1 text-caption text-primary">
-                                            {term}
-                                            <button
-                                                type="button"
-                                                onClick={() => setIngredientFilter((prev) => prev.filter((v) => v !== term))}
-                                                aria-label={t('recipes:filters.removeIngredient', { name: term })}
-                                                title={t('recipes:filters.removeIngredient', { name: term })}
-                                                className="flex h-6 w-6 items-center justify-center rounded-full hover:bg-primary/10"
-                                            >
-                                                <X className="h-3 w-3" />
-                                            </button>
-                                        </span>
-                                    ))}
-                                    <input
-                                        list="recipe-known-ingredients"
-                                        value={ingredientDraft}
-                                        onChange={(e) => {
-                                            // Typing a comma adds the ingredient, like pressing Enter.
-                                            if (e.target.value.endsWith(',')) addIngredientFilter(e.target.value);
-                                            else setIngredientDraft(e.target.value);
-                                        }}
-                                        onKeyDown={(e) => {
-                                            if (e.key === 'Enter') {
-                                                e.preventDefault();
-                                                addIngredientFilter(ingredientDraft);
-                                            } else if (e.key === 'Backspace' && !ingredientDraft && ingredientFilter.length > 0) {
-                                                setIngredientFilter((prev) => prev.slice(0, -1));
-                                            }
-                                        }}
-                                        onBlur={() => addIngredientFilter(ingredientDraft)}
-                                        placeholder={ingredientFilter.length ? t('recipes:filters.ingredientsMore') : t('recipes:filters.ingredientsPlaceholder')}
-                                        aria-label={t('recipes:filters.ingredientsPlaceholder')}
-                                        className="min-w-[8rem] flex-1 border-0 bg-transparent p-0 py-1 text-body-sm shadow-none outline-none ring-0 placeholder:text-muted-foreground focus:border-0 focus:shadow-none focus:outline-none focus:ring-0 [&::-webkit-calendar-picker-indicator]:hidden"
+                                    <Select
+                                        value={filterCategory}
+                                        onValueChange={setFilterCategory}
+                                        options={[{ value: '', label: t('recipes:allCategories') }, ...CATEGORIES]}
                                     />
-                                    <datalist id="recipe-known-ingredients">
-                                        {knownIngredients.map((name) => <option key={name} value={name} />)}
-                                    </datalist>
-                                </label>
-                                <p className="mt-1 text-micro text-muted-foreground">{t('recipes:filters.ingredientsHelp')}</p>
-                            </div>
-                        </div>
+                                    <Select
+                                        value={filterDifficulty}
+                                        onValueChange={setFilterDifficulty}
+                                        options={[{ value: '', label: t('recipes:allDifficulties') }, ...DIFFICULTIES]}
+                                    />
+                                    <Select
+                                        value={filterDuration}
+                                        onValueChange={setFilterDuration}
+                                        options={[{ value: '', label: t('recipes:anyDuration') }, ...DURATIONS]}
+                                    />
+                                    <div className="lg:col-span-3">
+                                        <label
+                                            className="flex min-h-10 cursor-text flex-wrap items-center gap-1.5 rounded-input border border-input bg-card px-3 py-1.5 focus-within:border-primary"
+                                        >
+                                            <Carrot className="h-4 w-4 flex-shrink-0 text-muted-foreground" aria-hidden />
+                                            {ingredientFilter.map((term) => (
+                                                <span key={term} className="inline-flex items-center gap-1 rounded-pill bg-primary-soft py-0.5 pl-2.5 pr-1 text-caption text-primary">
+                                                    {term}
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setIngredientFilter((prev) => prev.filter((v) => v !== term))}
+                                                        aria-label={t('recipes:filters.removeIngredient', { name: term })}
+                                                        title={t('recipes:filters.removeIngredient', { name: term })}
+                                                        className="flex h-6 w-6 items-center justify-center rounded-full hover:bg-primary/10"
+                                                    >
+                                                        <X className="h-3 w-3" />
+                                                    </button>
+                                                </span>
+                                            ))}
+                                            <input
+                                                list="recipe-known-ingredients"
+                                                value={ingredientDraft}
+                                                onChange={(e) => {
+                                                    // Typing a comma adds the ingredient, like pressing Enter.
+                                                    if (e.target.value.endsWith(',')) addIngredientFilter(e.target.value);
+                                                    else setIngredientDraft(e.target.value);
+                                                }}
+                                                onKeyDown={(e) => {
+                                                    if (e.key === 'Enter') {
+                                                        e.preventDefault();
+                                                        addIngredientFilter(ingredientDraft);
+                                                    } else if (e.key === 'Backspace' && !ingredientDraft && ingredientFilter.length > 0) {
+                                                        setIngredientFilter((prev) => prev.slice(0, -1));
+                                                    }
+                                                }}
+                                                onBlur={() => addIngredientFilter(ingredientDraft)}
+                                                placeholder={ingredientFilter.length ? t('recipes:filters.ingredientsMore') : t('recipes:filters.ingredientsPlaceholder')}
+                                                aria-label={t('recipes:filters.ingredientsPlaceholder')}
+                                                className="min-w-[8rem] flex-1 border-0 bg-transparent p-0 py-1 text-body-sm shadow-none outline-none ring-0 placeholder:text-muted-foreground focus:border-0 focus:shadow-none focus:outline-none focus:ring-0 [&::-webkit-calendar-picker-indicator]:hidden"
+                                            />
+                                            <datalist id="recipe-known-ingredients">
+                                                {knownIngredients.map((name) => <option key={name} value={name} />)}
+                                            </datalist>
+                                        </label>
+                                        <p className="mt-1 text-micro text-muted-foreground">{t('recipes:filters.ingredientsHelp')}</p>
+                                    </div>
+                                </div>
 
-                        {(filterCategory || filterDifficulty || filterDuration || searchQuery || ingredientFilter.length > 0) && (
-                            <div className="flex justify-end pt-1">
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => {
-                                        setSearchQuery('');
-                                        setFilterCategory('');
-                                        setFilterDifficulty('');
-                                        setFilterDuration('');
-                                        setIngredientFilter([]);
-                                        setIngredientDraft('');
-                                    }}
-                                    className="text-muted-foreground text-caption h-7 px-2"
-                                >
-                                    <X className="h-3.5 w-3.5 mr-1" />
-                                    {t('recipes:filters.clear')}
-                                </Button>
+                                {(filterCategory || filterDifficulty || filterDuration || searchQuery || ingredientFilter.length > 0) && (
+                                    <div className="flex justify-end pt-1">
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="sm"
+                                            onClick={() => {
+                                                setSearchQuery('');
+                                                setFilterCategory('');
+                                                setFilterDifficulty('');
+                                                setFilterDuration('');
+                                                setIngredientFilter([]);
+                                                setIngredientDraft('');
+                                            }}
+                                            className="text-muted-foreground text-caption h-7 px-2"
+                                        >
+                                            <X className="h-3.5 w-3.5 mr-1" />
+                                            {t('recipes:filters.clear')}
+                                        </Button>
+                                    </div>
+                                )}
+                            </div>
+                        </CardContent>
+                    </Card>
+                );
+
+                const recipesGrid = filteredRecipes.length === 0 ? (
+                    <Card>
+                        <CardContent className="p-8 text-center">
+                            <ChefHat className="h-12 w-12 text-muted-foreground mx-auto mb-3 opacity-50" />
+                            <p className="text-muted-foreground">
+                                {recipes.length === 0
+                                    ? t('recipes:empty.none')
+                                    : t('recipes:empty.noMatch')}
+                            </p>
+                        </CardContent>
+                    </Card>
+                ) : (
+                    <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-6">
+                        {filteredRecipes.map((recipe: Recipe) => (
+                            <Card key={recipe.id} className="hover:shadow-lg transition-shadow overflow-hidden">
+                                <div className="h-40 bg-gradient-to-br from-nexus-blue/10 to-nexus-amber/10 flex items-center justify-center">
+                                    <RecipeImage key={recipe.image_url ?? ''} src={recipe.image_url} alt={recipe.name} />
+                                </div>
+                                <CardContent className="p-4">
+                                    <div className="flex items-start justify-between mb-2">
+                                        <h3 className="text-body font-semibold flex-1 min-w-0 break-words">{recipe.name}</h3>
+                                    </div>
+                                    {recipe.description && (
+                                        <p className="text-body-sm text-muted-foreground mb-3 line-clamp-2">
+                                            {recipe.description}
+                                        </p>
+                                    )}
+                                    {ingredientFilter.length > 0 && (
+                                        <p className="mb-3 flex items-start gap-1.5 text-caption text-primary">
+                                            <Carrot className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" aria-hidden />
+                                            <span className="line-clamp-2">{matchedIngredientLines(recipe).join(' · ')}</span>
+                                        </p>
+                                    )}
+                                    <div className="flex flex-wrap gap-2 mb-3">
+                                        <Badge variant={getCategoryColor(recipe.category)}>{categoryLabel(recipe.category)}</Badge>
+                                        {recipe.difficulty && (
+                                            <Badge variant={getDifficultyColor(recipe.difficulty)}>
+                                                {difficultyLabel(recipe.difficulty)}
+                                            </Badge>
+                                        )}
+                                    </div>
+                                    <div className="flex items-center gap-4 text-label text-muted-foreground mb-4">
+                                        {recipe.prep_time && (
+                                            <div className="flex items-center gap-1">
+                                                <Clock className="h-3 w-3" />
+                                                {t('recipes:card.min', { n: recipe.prep_time })}
+                                            </div>
+                                        )}
+                                        {recipe.servings && (
+                                            <div className="flex items-center gap-1">
+                                                <Users className="h-3 w-3" />
+                                                {t('recipes:card.servings', { count: recipe.servings })}
+                                            </div>
+                                        )}
+                                    </div>
+                                    <div className="flex gap-2">
+                                        <Button
+                                            variant="secondary"
+                                            size="sm"
+                                            onClick={() => handleView(recipe)}
+                                            className="flex-1"
+                                        >
+                                            <Eye className="h-4 w-4 mr-1" />
+                                            {t('recipes:card.view')}
+                                        </Button>
+                                        <Button variant="ghost" size="sm" onClick={() => handleEdit(recipe)}>
+                                            <Edit2 className="h-4 w-4" />
+                                        </Button>
+                                        <Button variant="ghost" size="sm" onClick={() => handleDelete(recipe.id)}>
+                                            <Trash2 className="h-4 w-4 text-red-500" />
+                                        </Button>
+                                    </div>
+                                </CardContent>
+                            </Card>
+                        ))}
+                    </div>
+                );
+
+                return (
+                    <WorkspaceBoard
+                        pageId="recipes"
+                        panels={[
+                            { id: 'filters', title: t('recipes:filters.toggle'), defaultW: 12, minW: 4, content: filtersCard },
+                            { id: 'grid', title: t('recipes:title'), defaultW: 12, minW: 6, content: recipesGrid },
+                        ]}
+                        renderStandard={() => (
+                            <div className="space-y-6">
+                                {filtersCard}
+                                {recipesGrid}
                             </div>
                         )}
-                    </div>
-                </CardContent>
-            </Card>
-
-            {/* Recipes Grid */}
-            {filteredRecipes.length === 0 ? (
-                <Card>
-                    <CardContent className="p-8 text-center">
-                        <ChefHat className="h-12 w-12 text-muted-foreground mx-auto mb-3 opacity-50" />
-                        <p className="text-muted-foreground">
-                            {recipes.length === 0
-                                ? t('recipes:empty.none')
-                                : t('recipes:empty.noMatch')}
-                        </p>
-                    </CardContent>
-                </Card>
-            ) : (
-                <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-6">
-                    {filteredRecipes.map((recipe: Recipe) => (
-                        <Card key={recipe.id} className="hover:shadow-lg transition-shadow overflow-hidden">
-                            <div className="h-40 bg-gradient-to-br from-nexus-blue/10 to-nexus-amber/10 flex items-center justify-center">
-                                <RecipeImage key={recipe.image_url ?? ''} src={recipe.image_url} alt={recipe.name} />
-                            </div>
-                            <CardContent className="p-4">
-                                <div className="flex items-start justify-between mb-2">
-                                    <h3 className="text-body font-semibold flex-1 min-w-0 break-words">{recipe.name}</h3>
-                                </div>
-                                {recipe.description && (
-                                    <p className="text-body-sm text-muted-foreground mb-3 line-clamp-2">
-                                        {recipe.description}
-                                    </p>
-                                )}
-                                {ingredientFilter.length > 0 && (
-                                    <p className="mb-3 flex items-start gap-1.5 text-caption text-primary">
-                                        <Carrot className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" aria-hidden />
-                                        <span className="line-clamp-2">{matchedIngredientLines(recipe).join(' · ')}</span>
-                                    </p>
-                                )}
-                                <div className="flex flex-wrap gap-2 mb-3">
-                                    <Badge variant={getCategoryColor(recipe.category)}>{categoryLabel(recipe.category)}</Badge>
-                                    {recipe.difficulty && (
-                                        <Badge variant={getDifficultyColor(recipe.difficulty)}>
-                                            {difficultyLabel(recipe.difficulty)}
-                                        </Badge>
-                                    )}
-                                </div>
-                                <div className="flex items-center gap-4 text-label text-muted-foreground mb-4">
-                                    {recipe.prep_time && (
-                                        <div className="flex items-center gap-1">
-                                            <Clock className="h-3 w-3" />
-                                            {t('recipes:card.min', { n: recipe.prep_time })}
-                                        </div>
-                                    )}
-                                    {recipe.servings && (
-                                        <div className="flex items-center gap-1">
-                                            <Users className="h-3 w-3" />
-                                            {t('recipes:card.servings', { count: recipe.servings })}
-                                        </div>
-                                    )}
-                                </div>
-                                <div className="flex gap-2">
-                                    <Button
-                                        variant="secondary"
-                                        size="sm"
-                                        onClick={() => handleView(recipe)}
-                                        className="flex-1"
-                                    >
-                                        <Eye className="h-4 w-4 mr-1" />
-                                        {t('recipes:card.view')}
-                                    </Button>
-                                    <Button variant="ghost" size="sm" onClick={() => handleEdit(recipe)}>
-                                        <Edit2 className="h-4 w-4" />
-                                    </Button>
-                                    <Button variant="ghost" size="sm" onClick={() => handleDelete(recipe.id)}>
-                                        <Trash2 className="h-4 w-4 text-red-500" />
-                                    </Button>
-                                </div>
-                            </CardContent>
-                        </Card>
-                    ))}
-                </div>
-            )}
+                    />
+                );
+            })()}
 
             {/* Create/Edit Dialog */}
             <Dialog

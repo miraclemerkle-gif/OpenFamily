@@ -279,5 +279,91 @@
   "notifPrefs": {
     "title": "Avvisami quando",
     "taskAssigned": "Mi viene assegnata un'attività"
+  },
+  "workspace": {
+    "title": "Personalizzazione spazio di lavoro",
+    "subtitle": "Personalizza sfondi, CSS personalizzato e layout a pannelli agganciati alla griglia.",
+    "savedServer": "Salvato per tutto il server.",
+    "savedDevice": "Salvato su questo dispositivo.",
+    "saveError": "Impossibile salvare la personalizzazione.",
+    "saveDevice": "Salva su questo dispositivo",
+    "saveServer": "Salva per il server",
+    "confirmReset": "Ripristinare sfondo, CSS personalizzato e tutti i layout dei pannelli all’aspetto standard di OpenFamily?",
+    "resetDone": "Spazio di lavoro ripristinato ai valori predefiniti.",
+    "resetAll": "Ripristina tutto",
+    "layoutHint": "Per spostare, ridimensionare, comprimere o nascondere i pannelli su qualsiasi pagina, fai clic su «Modifica layout» nella barra superiore.",
+    "scope": {
+      "label": "Profilo attivo su questo browser",
+      "server": "Segui il server",
+      "device": "Solo questo dispositivo",
+      "serverHint": "Usa le impostazioni predefinite del server di famiglia e si aggiorna in tempo reale.",
+      "deviceHint": "Usa impostazioni salvate solo su questo browser. Il server non viene modificato."
+    },
+    "bg": {
+      "title": "Sfondo dell’app",
+      "modes": {
+        "none": "Standard",
+        "immich": "Immich",
+        "image": "URL immagine",
+        "gradient": "Sfumatura"
+      },
+      "immichNotConnected": "Collega Immich per usare la tua libreria fotografica come sfondo dinamico.",
+      "openIntegrations": "Apri integrazioni",
+      "intervalLabel": "Cambia foto ogni",
+      "intervals": {
+        "30s": "30 s",
+        "1m": "1 min",
+        "2m": "2 min",
+        "5m": "5 min",
+        "15m": "15 min",
+        "manual": "Manuale"
+      },
+      "nextPhoto": "Foto successiva",
+      "imageUrlLabel": "URL dello sfondo (https://)",
+      "imageUrlHint": "Deve iniziare con https:// o http://. Applicato a tutte le pagine.",
+      "gradients": {
+        "twilight": "Crepuscolo",
+        "ocean": "Oceano",
+        "forest": "Foresta",
+        "sunset": "Tramonto",
+        "warmPaper": "Carta calda",
+        "aurora": "Aurora"
+      },
+      "customGradientLabel": "Sfumatura CSS personalizzata",
+      "dimLabel": "Oscuramento sfondo",
+      "blurLabel": "Sfocatura sfondo",
+      "cardOpacityLabel": "Opacità pannelli",
+      "cardBlurLabel": "Sfocatura vetro pannelli",
+      "disableOnMobile": "Disattiva sfondo sugli schermi piccoli dei telefoni"
+    },
+    "css": {
+      "title": "CSS personalizzato",
+      "subtitle": "Aggiungi regole CSS in stile Homarr per personalizzare colori, schede, spaziature o caratteri.",
+      "safeModeActive": "Il CSS personalizzato è temporaneamente disattivato tramite ?nocss=1 nell’URL.",
+      "placeholder": "/* Esempio:\n.card-nexus {\n  border-radius: 20px;\n}\n*/",
+      "referenceTitle": "Riferimento variabili e selettori CSS",
+      "tokensList": "Variabili chiave: --primary, --bg, --surface-1, --surface-2, --border, --radius-card. Selettori: .card-nexus, .surface-panel, [data-workspace-header], [data-workspace-surface], [data-panel-id=\"...\"].",
+      "snippets": {
+        "glassCards": "+ Schede vetro",
+        "compactHeader": "+ Intestazione compatta",
+        "customAccent": "+ Colore accento"
+      },
+      "safetyNote": "Fino a 50 KB. @import ed espressioni script vengono rimossi. Aggiungi ?nocss=1 a qualsiasi URL per ripristinare l’interfaccia.",
+      "clear": "Cancella"
+    },
+    "board": {
+      "editingTitle": "Modifica layout della pagina",
+      "editingHint": "Trascina le intestazioni per agganciare i pannelli alla griglia a 12 colonne, trascina l’angolo in basso a destra per ridimensionare (doppio clic per ripristinare l’altezza) o comprimi/nascondi i pannelli.",
+      "reset": "Ripristina pagina",
+      "done": "Fatto",
+      "hiddenLabel": "Pannelli nascosti:",
+      "dragToMove": "Trascina per spostare il pannello",
+      "dragToResize": "Trascina per ridimensionare (doppio clic per altezza automatica)",
+      "narrower": "Rendi più stretto",
+      "wider": "Rendi più largo",
+      "collapse": "Comprimi pannello",
+      "expand": "Espandi pannello",
+      "hide": "Nascondi pannello"
+    }
   }
 }

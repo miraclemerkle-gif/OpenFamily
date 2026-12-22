@@ -11,6 +11,7 @@ import PhoneNotifications from '../components/app/PhoneNotifications';
 import SignInCard from '../components/app/SignInCard';
 import DisplayLinksCard from '../components/app/DisplayLinksCard';
 import AppearanceCard from '../components/app/AppearanceCard';
+import WorkspaceCustomizationCard from '../components/app/WorkspaceCustomizationCard';
 import ApiTokensCard from '../components/app/ApiTokensCard';
 import TimeZoneCard from '../components/app/TimeZoneCard';
 import WebhooksCard from '../components/app/WebhooksCard';
@@ -864,6 +865,7 @@ const Settings: React.FC = () => {
 
             {/* Theme and navigation, for this device */}
             <AppearanceCard />
+            <WorkspaceCustomizationCard />
 
             {/* Language */}
             <Card>

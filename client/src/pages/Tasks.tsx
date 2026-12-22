@@ -9,6 +9,7 @@ import { Card, CardContent, Button, Dialog, Input, Select, Textarea, DatePicker,
 import { format, parseISO } from 'date-fns';
 import { dateLocale, datePattern, formatTime } from '../i18n/format';
 import { dueDay, dueTime, joinDue } from '../lib/taskDue';
+import WorkspaceBoard, { type WorkspacePanelDef } from '../components/app/WorkspaceBoard';
 
 interface Task {
     id: string;
@@ -386,255 +387,266 @@ const Tasks: React.FC = () => {
                 </Button>
             </div>
 
-            {/* Statistics */}
-            {stats && (
-                <div className="grid grid-cols-2 md:grid-cols-4 overflow-hidden rounded-card border border-border bg-card">
-                    <div className="flex items-center justify-between gap-2 p-4 border-b border-r border-border md:border-b-0">
-                        <div>
-                            <p className="text-label text-muted-foreground mb-1">{t('tasks:stats.total')}</p>
-                            <p className="font-serif text-3xl tracking-tight">{stats.total}</p>
+            {(() => {
+                const statsPanel = stats ? (
+                    <div className="grid grid-cols-2 md:grid-cols-4 overflow-hidden rounded-card border border-border bg-card">
+                        <div className="flex items-center justify-between gap-2 p-4 border-b border-r border-border md:border-b-0">
+                            <div>
+                                <p className="text-label text-muted-foreground mb-1">{t('tasks:stats.total')}</p>
+                                <p className="font-serif text-3xl tracking-tight">{stats.total}</p>
+                            </div>
+                            <CheckSquare className="h-7 w-7 text-muted-foreground" />
                         </div>
-                        <CheckSquare className="h-7 w-7 text-muted-foreground" />
-                    </div>
-                    <div className="flex items-center justify-between gap-2 p-4 border-b border-border md:border-b-0 md:border-r">
-                        <div>
-                            <p className="text-label text-muted-foreground mb-1">{t('tasks:stats.completed')}</p>
-                            <p className="font-serif text-3xl tracking-tight text-success">{stats.completed}</p>
+                        <div className="flex items-center justify-between gap-2 p-4 border-b border-border md:border-b-0 md:border-r">
+                            <div>
+                                <p className="text-label text-muted-foreground mb-1">{t('tasks:stats.completed')}</p>
+                                <p className="font-serif text-3xl tracking-tight text-success">{stats.completed}</p>
+                            </div>
+                            <TrendingUp className="h-7 w-7 text-success" />
                         </div>
-                        <TrendingUp className="h-7 w-7 text-success" />
-                    </div>
-                    <div className="flex items-center justify-between gap-2 p-4 border-r border-border">
-                        <div>
-                            <p className="text-label text-muted-foreground mb-1">{t('tasks:stats.pending')}</p>
-                            <p className="font-serif text-3xl tracking-tight">{stats.pending}</p>
+                        <div className="flex items-center justify-between gap-2 p-4 border-r border-border">
+                            <div>
+                                <p className="text-label text-muted-foreground mb-1">{t('tasks:stats.pending')}</p>
+                                <p className="font-serif text-3xl tracking-tight">{stats.pending}</p>
+                            </div>
+                            <Square className="h-7 w-7 text-muted-foreground" />
                         </div>
-                        <Square className="h-7 w-7 text-muted-foreground" />
-                    </div>
-                    <div className="flex items-center justify-between gap-2 p-4">
-                        <div>
-                            <p className="text-label text-muted-foreground mb-1">{t('tasks:stats.completionRate')}</p>
-                            <p className="font-serif text-3xl tracking-tight text-primary">{stats.completionRate}%</p>
+                        <div className="flex items-center justify-between gap-2 p-4">
+                            <div>
+                                <p className="text-label text-muted-foreground mb-1">{t('tasks:stats.completionRate')}</p>
+                                <p className="font-serif text-3xl tracking-tight text-primary">{stats.completionRate}%</p>
+                            </div>
                         </div>
                     </div>
-                </div>
-            )}
+                ) : null;
 
-            {/* Filters */}
-            <Card>
-                <CardContent className="p-4">
-                    <div className="flex flex-wrap items-center gap-4">
-                        <div className="flex items-center gap-2">
-                            <Filter className="h-4 w-4 text-muted-foreground" />
-                            <span className="text-body-sm font-medium">{t('tasks:filters.label')}</span>
-                        </div>
-                        <Select
-                            value={filterStatus}
-                            onValueChange={setFilterStatus}
-                            options={[
-                                { value: 'all', label: t('tasks:filters.statusAll') },
-                                { value: 'pending', label: t('tasks:filters.statusPending') },
-                                { value: 'completed', label: t('tasks:filters.statusCompleted') },
-                            ]}
-                            className="w-40"
-                        />
-                        <Select
-                            value={filterPriority}
-                            onValueChange={setFilterPriority}
-                            options={[
-                                { value: '', label: t('tasks:filters.allPriorities') },
-                                ...PRIORITIES,
-                            ]}
-                            className="w-48"
-                        />
-                        <Select
-                            value={filterMember}
-                            onValueChange={setFilterMember}
-                            options={[
-                                { value: '', label: t('tasks:filters.allMembers') },
-                                { value: '__unassigned__', label: t('tasks:filters.unassigned') },
-                                ...familyMembers.map((m) => ({ value: m.id, label: m.name })),
-                            ]}
-                            className="w-48"
-                        />
-                        <Select
-                            value={filterFrequency}
-                            onValueChange={setFilterFrequency}
-                            options={[
-                                { value: '', label: t('tasks:filters.allFrequencies') },
-                                ...FREQUENCIES,
-                            ]}
-                            className="w-48"
-                        />
-                        <Select
-                            value={filterCategory}
-                            onValueChange={setFilterCategory}
-                            options={[
-                                { value: '', label: t('tasks:filters.allCategories') },
-                                { value: NO_CATEGORY, label: t('tasks:filters.noCategory') },
-                                ...TASK_CATEGORIES,
-                            ]}
-                            className="w-48"
-                        />
-                        {(filterPriority || filterStatus !== 'all' || filterMember || filterFrequency || filterCategory) && (
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => {
-                                    setFilterPriority('');
-                                    setFilterStatus('all');
-                                    setFilterMember('');
-                                    setFilterFrequency('');
-                                    setFilterCategory('');
-                                }}
-                            >
-                                {t('common:actions.reset')}
-                            </Button>
-                        )}
-                    </div>
-                </CardContent>
-            </Card>
-
-            {/* Tasks List: two side by side on a wide screen */}
-            <div className="grid grid-cols-1 gap-3 2xl:grid-cols-2">
-                {filteredTasks.length === 0 ? (
-                    <Card className="2xl:col-span-2">
-                        <CardContent className="p-8 text-center">
-                            <CheckSquare className="h-12 w-12 text-muted-foreground mx-auto mb-3 opacity-50" />
-                            <p className="text-muted-foreground">
-                                {tasks.length === 0
-                                    ? t('tasks:empty.none')
-                                    : t('tasks:empty.noMatch')}
-                            </p>
+                const filtersPanel = (
+                    <Card>
+                        <CardContent className="p-4">
+                            <div className="flex flex-wrap items-center gap-4">
+                                <div className="flex items-center gap-2">
+                                    <Filter className="h-4 w-4 text-muted-foreground" />
+                                    <span className="text-body-sm font-medium">{t('tasks:filters.label')}</span>
+                                </div>
+                                <Select
+                                    value={filterStatus}
+                                    onValueChange={setFilterStatus}
+                                    options={[
+                                        { value: 'all', label: t('tasks:filters.statusAll') },
+                                        { value: 'pending', label: t('tasks:filters.statusPending') },
+                                        { value: 'completed', label: t('tasks:filters.statusCompleted') },
+                                    ]}
+                                    className="w-40"
+                                />
+                                <Select
+                                    value={filterPriority}
+                                    onValueChange={setFilterPriority}
+                                    options={[
+                                        { value: '', label: t('tasks:filters.allPriorities') },
+                                        ...PRIORITIES,
+                                    ]}
+                                    className="w-48"
+                                />
+                                <Select
+                                    value={filterMember}
+                                    onValueChange={setFilterMember}
+                                    options={[
+                                        { value: '', label: t('tasks:filters.allMembers') },
+                                        { value: '__unassigned__', label: t('tasks:filters.unassigned') },
+                                        ...familyMembers.map((m) => ({ value: m.id, label: m.name })),
+                                    ]}
+                                    className="w-48"
+                                />
+                                <Select
+                                    value={filterFrequency}
+                                    onValueChange={setFilterFrequency}
+                                    options={[
+                                        { value: '', label: t('tasks:filters.allFrequencies') },
+                                        ...FREQUENCIES,
+                                    ]}
+                                    className="w-48"
+                                />
+                                <Select
+                                    value={filterCategory}
+                                    onValueChange={setFilterCategory}
+                                    options={[
+                                        { value: '', label: t('tasks:filters.allCategories') },
+                                        { value: NO_CATEGORY, label: t('tasks:filters.noCategory') },
+                                        ...TASK_CATEGORIES,
+                                    ]}
+                                    className="w-48"
+                                />
+                                {(filterPriority || filterStatus !== 'all' || filterMember || filterFrequency || filterCategory) && (
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => {
+                                            setFilterPriority('');
+                                            setFilterStatus('all');
+                                            setFilterMember('');
+                                            setFilterFrequency('');
+                                            setFilterCategory('');
+                                        }}
+                                    >
+                                        {t('common:actions.reset')}
+                                    </Button>
+                                )}
+                            </div>
                         </CardContent>
                     </Card>
-                ) : (
-                    filteredTasks.map((task) => (
-                        <Card
-                            key={task.id}
-                            className={`transition-all hover:shadow-md ${task.pending_approval
-                                ? 'border-amber-300 bg-amber-50/50 dark:border-amber-900 dark:bg-amber-950/20'
-                                : task.is_completed ? 'opacity-60' : ''}`}
-                        >
-                            <CardContent className="p-4">
-                                <div className="flex items-start gap-4">
-                                    <button
-                                        onClick={() => handleToggleComplete(task)}
-                                        className="mt-1 flex-shrink-0"
-                                    >
-                                        {task.is_completed ? (
-                                            <CheckSquare className="h-5 w-5 text-emerald-600" />
-                                        ) : (
-                                            <Square className="h-5 w-5 text-muted-foreground hover:text-nexus-blue transition-colors" />
-                                        )}
-                                    </button>
-                                    <div className="flex-1 min-w-0">
-                                        {/* The title keeps a readable width: when the actions
-                                            do not fit beside it (a chore to approve, on a
-                                            phone), they go to the line below. */}
-                                        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-                                            <div className="min-w-[9rem] flex-1">
-                                                <h3
-                                                    className={`text-body font-semibold mb-1 ${task.is_completed ? 'line-through text-muted-foreground' : ''
-                                                        }`}
-                                                >
-                                                    {task.title}
-                                                </h3>
-                                                {task.description && (
-                                                    <p className="text-body-sm text-muted-foreground mb-2">
-                                                        {task.description}
-                                                    </p>
+                );
+
+                const listPanel = (
+                    <div className="grid grid-cols-1 gap-3 2xl:grid-cols-2">
+                        {filteredTasks.length === 0 ? (
+                            <Card className="2xl:col-span-2">
+                                <CardContent className="p-8 text-center">
+                                    <CheckSquare className="h-12 w-12 text-muted-foreground mx-auto mb-3 opacity-50" />
+                                    <p className="text-muted-foreground">
+                                        {tasks.length === 0
+                                            ? t('tasks:empty.none')
+                                            : t('tasks:empty.noMatch')}
+                                    </p>
+                                </CardContent>
+                            </Card>
+                        ) : (
+                            filteredTasks.map((task) => (
+                                <Card
+                                    key={task.id}
+                                    className={`transition-all hover:shadow-md ${task.pending_approval
+                                        ? 'border-amber-300 bg-amber-50/50 dark:border-amber-900 dark:bg-amber-950/20'
+                                        : task.is_completed ? 'opacity-60' : ''}`}
+                                >
+                                    <CardContent className="p-4">
+                                        <div className="flex items-start gap-4">
+                                            <button
+                                                onClick={() => handleToggleComplete(task)}
+                                                className="mt-1 flex-shrink-0"
+                                            >
+                                                {task.is_completed ? (
+                                                    <CheckSquare className="h-5 w-5 text-emerald-600" />
+                                                ) : (
+                                                    <Square className="h-5 w-5 text-muted-foreground hover:text-nexus-blue transition-colors" />
                                                 )}
-                                                <div className="flex flex-wrap items-center gap-2">
-                                                    {(task.points ?? 0) > 0 && (
-                                                        <Badge variant="warning" className="flex items-center gap-1">
-                                                            <Star className="h-3 w-3 fill-current" />
-                                                            {task.points}
-                                                        </Badge>
-                                                    )}
-                                                    {task.pending_approval && (
-                                                        <Badge variant="warning" className="flex items-center gap-1">
-                                                            <Hourglass className="h-3 w-3" />
-                                                            {t('tasks:approval.pendingBadge')}
-                                                        </Badge>
-                                                    )}
-                                                    {task.priority && (
-                                                        <Badge variant={getPriorityColor(task.priority)}>
-                                                            {priorityLabel(task.priority)}
-                                                        </Badge>
-                                                    )}
-                                                    {task.frequency && task.frequency !== 'Une fois' && (
-                                                        <Badge variant="secondary">{frequencyLabel(task.frequency)}</Badge>
-                                                    )}
-                                                    {task.category && (
-                                                        <Badge variant="secondary">{categoryLabel(task.category)}</Badge>
-                                                    )}
-                                                    {task.due_date && (
-                                                        <Badge variant="default">
-                                                            {t('tasks:due', { date: format(parseISO(dueDay(task.due_date)), datePattern('dd MMM yyyy'), { locale: dateLocale() }) })}
-                                                            {dueTime(task.due_date) && `, ${formatTime(dueTime(task.due_date))}`}
-                                                        </Badge>
-                                                    )}
-                                                {(task.assigned_to_members || []).map((member) => (
-                                                        <Badge
-                                                            key={member.id}
-                                                            variant="primary"
-                                                            className="flex items-center gap-1"
+                                            </button>
+                                            <div className="flex-1 min-w-0">
+                                                {/* The title keeps a readable width: when the actions
+                                                    do not fit beside it (a chore to approve, on a
+                                                    phone), they go to the line below. */}
+                                                <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+                                                    <div className="min-w-[9rem] flex-1">
+                                                        <h3
+                                                            className={`text-body font-semibold mb-1 ${task.is_completed ? 'line-through text-muted-foreground' : ''
+                                                                }`}
                                                         >
-                                                            <div
-                                                                className="w-2 h-2 rounded-full"
-                                                                style={{ backgroundColor: member.color }}
-                                                            />
-                                                            {member.name}
-                                                        </Badge>
-                                                    ))}
-                                                </div>
-                                            </div>
-                                            <div className="ml-auto flex flex-wrap items-center justify-end gap-1 sm:gap-2">
-                                                {isParent && task.pending_approval && (
-                                                    <>
+                                                            {task.title}
+                                                        </h3>
+                                                        {task.description && (
+                                                            <p className="text-body-sm text-muted-foreground mb-2">
+                                                                {task.description}
+                                                            </p>
+                                                        )}
+                                                        <div className="flex flex-wrap items-center gap-2">
+                                                            {(task.points ?? 0) > 0 && (
+                                                                <Badge variant="warning" className="flex items-center gap-1">
+                                                                    <Star className="h-3 w-3 fill-current" />
+                                                                    {task.points}
+                                                                </Badge>
+                                                            )}
+                                                            {task.pending_approval && (
+                                                                <Badge variant="warning" className="flex items-center gap-1">
+                                                                    <Hourglass className="h-3 w-3" />
+                                                                    {t('tasks:approval.pendingBadge')}
+                                                                </Badge>
+                                                            )}
+                                                            {task.priority && (
+                                                                <Badge variant={getPriorityColor(task.priority)}>
+                                                                    {priorityLabel(task.priority)}
+                                                                </Badge>
+                                                            )}
+                                                            {task.frequency && task.frequency !== 'Une fois' && (
+                                                                <Badge variant="secondary">{frequencyLabel(task.frequency)}</Badge>
+                                                            )}
+                                                            {task.category && (
+                                                                <Badge variant="secondary">{categoryLabel(task.category)}</Badge>
+                                                            )}
+                                                            {task.due_date && (
+                                                                <Badge variant="default">
+                                                                    {t('tasks:due', { date: format(parseISO(dueDay(task.due_date)), datePattern('dd MMM yyyy'), { locale: dateLocale() }) })}
+                                                                    {dueTime(task.due_date) && `, ${formatTime(dueTime(task.due_date))}`}
+                                                                </Badge>
+                                                            )}
+                                                            {(task.assigned_to_members || []).map((member) => (
+                                                                <Badge
+                                                                    key={member.id}
+                                                                    variant="primary"
+                                                                    className="flex items-center gap-1"
+                                                                >
+                                                                    <div
+                                                                        className="w-2 h-2 rounded-full"
+                                                                        style={{ backgroundColor: member.color }}
+                                                                    />
+                                                                    {member.name}
+                                                                </Badge>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                    <div className="ml-auto flex flex-wrap items-center justify-end gap-1 sm:gap-2">
+                                                        {isParent && task.pending_approval && (
+                                                            <>
+                                                                <Button
+                                                                    variant="secondary"
+                                                                    size="sm"
+                                                                    onClick={() => handleApprove(task)}
+                                                                    className="text-success"
+                                                                >
+                                                                    <Check className="h-4 w-4 mr-1" />
+                                                                    {t('tasks:approval.approve')}
+                                                                </Button>
+                                                                <Button
+                                                                    variant="ghost"
+                                                                    size="sm"
+                                                                    onClick={() => handleReject(task)}
+                                                                    className="text-destructive"
+                                                                >
+                                                                    <X className="h-4 w-4 mr-1" />
+                                                                    {t('tasks:approval.reject')}
+                                                                </Button>
+                                                            </>
+                                                        )}
                                                         <Button
-                                                            variant="secondary"
+                                                            variant="ghost"
                                                             size="sm"
-                                                            onClick={() => handleApprove(task)}
-                                                            className="text-success"
+                                                            onClick={() => handleEdit(task)}
                                                         >
-                                                            <Check className="h-4 w-4 mr-1" />
-                                                            {t('tasks:approval.approve')}
+                                                            <Edit2 className="h-4 w-4" />
                                                         </Button>
                                                         <Button
                                                             variant="ghost"
                                                             size="sm"
-                                                            onClick={() => handleReject(task)}
-                                                            className="text-destructive"
+                                                            onClick={() => handleDelete(task.id)}
                                                         >
-                                                            <X className="h-4 w-4 mr-1" />
-                                                            {t('tasks:approval.reject')}
+                                                            <Trash2 className="h-4 w-4 text-red-500" />
                                                         </Button>
-                                                    </>
-                                                )}
-                                                <Button
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    onClick={() => handleEdit(task)}
-                                                >
-                                                    <Edit2 className="h-4 w-4" />
-                                                </Button>
-                                                <Button
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    onClick={() => handleDelete(task.id)}
-                                                >
-                                                    <Trash2 className="h-4 w-4 text-red-500" />
-                                                </Button>
+                                                    </div>
+                                                </div>
                                             </div>
                                         </div>
-                                    </div>
-                                </div>
-                            </CardContent>
-                        </Card>
-                    ))
-                )}
-            </div>
+                                    </CardContent>
+                                </Card>
+                            ))
+                        )}
+                    </div>
+                );
+
+                const taskPanels: WorkspacePanelDef[] = [
+                    ...(statsPanel ? [{ id: 'stats', title: t('tasks:stats.total'), defaultW: 12, minW: 4, content: statsPanel }] : []),
+                    { id: 'filters', title: t('tasks:filters.label'), defaultW: 12, minW: 4, content: filtersPanel },
+                    { id: 'list', title: t('tasks:title'), defaultW: 12, minW: 4, content: listPanel },
+                ];
+
+                return <WorkspaceBoard pageId="tasks" panels={taskPanels} />;
+            })()}
 
             {/* Dialog */}
             <Dialog

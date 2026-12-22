@@ -4,6 +4,7 @@ import { BrowserRouter, HashRouter } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { WebSocketProvider } from './contexts/WebSocketContext';
+import { WorkspaceCustomizationProvider } from './contexts/WorkspaceCustomizationContext';
 import { AppToastProvider } from './components/ui';
 import App from './App';
 import { isNative, initServerConfig } from './lib/serverConfig';
@@ -30,7 +31,9 @@ void initServerConfig().finally(() => {
                     <AppToastProvider>
                         <AuthProvider>
                             <WebSocketProvider>
-                                <App />
+                                <WorkspaceCustomizationProvider>
+                                    <App />
+                                </WorkspaceCustomizationProvider>
                             </WebSocketProvider>
                         </AuthProvider>
                     </AppToastProvider>

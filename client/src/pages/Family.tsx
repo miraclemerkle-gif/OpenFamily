@@ -6,6 +6,7 @@ import { api } from '../lib/api';
 import { Plus, Edit2, Trash2, User, Phone, Heart, AlertTriangle, Users, Link2, Copy, LogOut, Crown, UserX, Check, UserPlus, Send, Clock, X } from 'lucide-react';
 import { Card, CardContent, Button, Dialog, Input, Select, Textarea, Badge } from '../components/ui';
 import { DEFAULT_FAMILY_COLOR, FAMILY_COLOR_PRESETS } from '../design/colorPresets';
+import WorkspaceBoard from '../components/app/WorkspaceBoard';
 
 const COLOR_KEYS = ['coral', 'orange', 'yellow', 'green', 'cyan', 'blue', 'indigo', 'pink'];
 
@@ -427,133 +428,132 @@ const Family: React.FC = () => {
                 </Button>
             </div>
 
-            {members.length === 0 ? (
-                <Card>
-                    <CardContent className="p-8 text-center">
-                        <User className="h-12 w-12 text-muted-foreground mx-auto mb-3 opacity-50" />
-                        <p className="text-muted-foreground">{t('family:empty')}</p>
-                    </CardContent>
-                </Card>
-            ) : (
-                <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-6">
-                    {members.map((member) => (
-                        <Card key={member.id} className="hover:shadow-lg transition-shadow">
-                            <CardContent className="p-6">
-                                <div className="flex items-start gap-4 mb-4">
-                                    <div
-                                        className="w-16 h-16 rounded-full flex items-center justify-center text-white text-2xl font-bold flex-shrink-0"
-                                        style={{ backgroundColor: member.color }}
-                                    >
-                                        {member.name.charAt(0).toUpperCase()}
-                                    </div>
-                                    <div className="flex-1 min-w-0">
-                                        <h3 className="text-body font-semibold truncate">{member.name}</h3>
-                                        <Badge variant="primary" className="mt-1">
-                                            {roleLabel(member.role)}
-                                        </Badge>
-                                        {member.birthdate && (
-                                            <p className="text-body-sm text-muted-foreground mt-1">
-                                                {t('family:card.age', { count: calculateAge(member.birthdate) })}
-                                            </p>
-                                        )}
-                                    </div>
-                                </div>
-
-                                {/* Health Information */}
-                                {(member.allergies && member.allergies.length > 0) || (member.medications && member.medications.length > 0) ? (
-                                    <div className="mb-4 p-3 bg-amber-50 border border-amber-200 rounded-lg">
-                                        <div className="flex items-center gap-2 mb-2">
-                                            <Heart className="h-4 w-4 text-amber-600" />
-                                            <span className="text-label font-semibold text-amber-900">{t('family:card.health')}</span>
-                                        </div>
-                                        {member.allergies && member.allergies.length > 0 && (
-                                            <div className="mb-2">
-                                                <p className="text-[11px] font-medium text-amber-900 mb-1">{t('family:card.allergies')}</p>
-                                                <div className="flex flex-wrap gap-1">
-                                                    {member.allergies.map((allergy, idx) => (
-                                                        <span
-                                                            key={idx}
-                                                            className="text-[10px] px-2 py-0.5 bg-amber-100 text-amber-800 rounded"
-                                                        >
-                                                            {allergy}
-                                                        </span>
-                                                    ))}
-                                                </div>
-                                            </div>
-                                        )}
-                                        {member.medications && member.medications.length > 0 && (
-                                            <div>
-                                                <p className="text-[11px] font-medium text-amber-900 mb-1">{t('family:card.medications')}</p>
-                                                <div className="flex flex-wrap gap-1">
-                                                    {member.medications.map((med, idx) => (
-                                                        <span
-                                                            key={idx}
-                                                            className="text-[10px] px-2 py-0.5 bg-amber-100 text-amber-800 rounded"
-                                                        >
-                                                            {med}
-                                                        </span>
-                                                    ))}
-                                                </div>
-                                            </div>
-                                        )}
-                                    </div>
-                                ) : null}
-
-                                {/* Emergency Contact */}
-                                {member.emergency_contact_name && (
-                                    <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg">
-                                        <div className="flex items-center gap-2 mb-2">
-                                            <AlertTriangle className="h-4 w-4 text-red-600" />
-                                            <span className="text-label font-semibold text-red-900">{t('family:card.emergency')}</span>
-                                        </div>
-                                        <p className="text-body-sm text-red-900 font-medium">
-                                            {member.emergency_contact_name}
-                                        </p>
-                                        {member.emergency_contact_phone && (
-                                            <div className="flex items-center gap-1 mt-1">
-                                                <Phone className="h-3 w-3 text-red-600" />
-                                                <a
-                                                    href={`tel:${member.emergency_contact_phone}`}
-                                                    className="text-body-sm text-red-700 hover:underline"
-                                                >
-                                                    {member.emergency_contact_phone}
-                                                </a>
-                                            </div>
-                                        )}
-                                    </div>
-                                )}
-
-                                {/* Notes */}
-                                {member.notes && (
-                                    <div className="mb-4 p-3 bg-nexus-background rounded-lg">
-                                        <p className="text-body-sm text-muted-foreground">{member.notes}</p>
-                                    </div>
-                                )}
-
-                                {/* Actions */}
-                                <div className="flex gap-2 pt-2 border-t">
-                                    <Button
-                                        variant="secondary"
-                                        size="sm"
-                                        onClick={() => handleEdit(member)}
-                                        className="flex-1"
-                                    >
-                                        <Edit2 className="h-4 w-4 mr-1" />
-                                        {t('common:actions.edit')}
-                                    </Button>
-                                    <Button variant="ghost" size="sm" onClick={() => handleDelete(member.id)}>
-                                        <Trash2 className="h-4 w-4 text-red-500" />
-                                    </Button>
-                                </div>
-                            </CardContent>
-                        </Card>
-                    ))}
-                </div>
-            )}
-
-            {/* Shared accounts section */}
             {(() => {
-                return (
+                const membersSection = members.length === 0 ? (
+                    <Card>
+                        <CardContent className="p-8 text-center">
+                            <User className="h-12 w-12 text-muted-foreground mx-auto mb-3 opacity-50" />
+                            <p className="text-muted-foreground">{t('family:empty')}</p>
+                        </CardContent>
+                    </Card>
+                ) : (
+                    <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-6">
+                        {members.map((member) => (
+                            <Card key={member.id} className="hover:shadow-lg transition-shadow">
+                                <CardContent className="p-6">
+                                    <div className="flex items-start gap-4 mb-4">
+                                        <div
+                                            className="w-16 h-16 rounded-full flex items-center justify-center text-white text-2xl font-bold flex-shrink-0"
+                                            style={{ backgroundColor: member.color }}
+                                        >
+                                            {member.name.charAt(0).toUpperCase()}
+                                        </div>
+                                        <div className="flex-1 min-w-0">
+                                            <h3 className="text-body font-semibold truncate">{member.name}</h3>
+                                            <Badge variant="primary" className="mt-1">
+                                                {roleLabel(member.role)}
+                                            </Badge>
+                                            {member.birthdate && (
+                                                <p className="text-body-sm text-muted-foreground mt-1">
+                                                    {t('family:card.age', { count: calculateAge(member.birthdate) })}
+                                                </p>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    {/* Health Information */}
+                                    {(member.allergies && member.allergies.length > 0) || (member.medications && member.medications.length > 0) ? (
+                                        <div className="mb-4 p-3 bg-amber-50 border border-amber-200 rounded-lg">
+                                            <div className="flex items-center gap-2 mb-2">
+                                                <Heart className="h-4 w-4 text-amber-600" />
+                                                <span className="text-label font-semibold text-amber-900">{t('family:card.health')}</span>
+                                            </div>
+                                            {member.allergies && member.allergies.length > 0 && (
+                                                <div className="mb-2">
+                                                    <p className="text-[11px] font-medium text-amber-900 mb-1">{t('family:card.allergies')}</p>
+                                                    <div className="flex flex-wrap gap-1">
+                                                        {member.allergies.map((allergy, idx) => (
+                                                            <span
+                                                                key={idx}
+                                                                className="text-[10px] px-2 py-0.5 bg-amber-100 text-amber-800 rounded"
+                                                            >
+                                                                {allergy}
+                                                            </span>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            )}
+                                            {member.medications && member.medications.length > 0 && (
+                                                <div>
+                                                    <p className="text-[11px] font-medium text-amber-900 mb-1">{t('family:card.medications')}</p>
+                                                    <div className="flex flex-wrap gap-1">
+                                                        {member.medications.map((med, idx) => (
+                                                            <span
+                                                                key={idx}
+                                                                className="text-[10px] px-2 py-0.5 bg-amber-100 text-amber-800 rounded"
+                                                            >
+                                                                {med}
+                                                            </span>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </div>
+                                    ) : null}
+
+                                    {/* Emergency Contact */}
+                                    {member.emergency_contact_name && (
+                                        <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg">
+                                            <div className="flex items-center gap-2 mb-2">
+                                                <AlertTriangle className="h-4 w-4 text-red-600" />
+                                                <span className="text-label font-semibold text-red-900">{t('family:card.emergency')}</span>
+                                            </div>
+                                            <p className="text-body-sm text-red-900 font-medium">
+                                                {member.emergency_contact_name}
+                                            </p>
+                                            {member.emergency_contact_phone && (
+                                                <div className="flex items-center gap-1 mt-1">
+                                                    <Phone className="h-3 w-3 text-red-600" />
+                                                    <a
+                                                        href={`tel:${member.emergency_contact_phone}`}
+                                                        className="text-body-sm text-red-700 hover:underline"
+                                                    >
+                                                        {member.emergency_contact_phone}
+                                                    </a>
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
+
+                                    {/* Notes */}
+                                    {member.notes && (
+                                        <div className="mb-4 p-3 bg-nexus-background rounded-lg">
+                                            <p className="text-body-sm text-muted-foreground">{member.notes}</p>
+                                        </div>
+                                    )}
+
+                                    {/* Actions */}
+                                    <div className="flex gap-2 pt-2 border-t">
+                                        <Button
+                                            variant="secondary"
+                                            size="sm"
+                                            onClick={() => handleEdit(member)}
+                                            className="flex-1"
+                                        >
+                                            <Edit2 className="h-4 w-4 mr-1" />
+                                            {t('common:actions.edit')}
+                                        </Button>
+                                        <Button variant="ghost" size="sm" onClick={() => handleDelete(member.id)}>
+                                            <Trash2 className="h-4 w-4 text-red-500" />
+                                        </Button>
+                                    </div>
+                                </CardContent>
+                            </Card>
+                        ))}
+                    </div>
+                );
+
+                const sharedSection = (
                     <div className="space-y-4">
                         <div className="flex items-center gap-2">
                             <Users className="w-5 h-5 text-nexus-blue" />
@@ -825,6 +825,22 @@ const Family: React.FC = () => {
                             </Button>
                         )}
                     </div>
+                );
+
+                return (
+                    <WorkspaceBoard
+                        pageId="family"
+                        panels={[
+                            { id: 'members', title: t('family:title'), defaultW: 12, minW: 4, content: membersSection },
+                            { id: 'shared', title: t('family:shared.title'), defaultW: 12, minW: 4, content: sharedSection },
+                        ]}
+                        renderStandard={() => (
+                            <div className="space-y-6">
+                                {membersSection}
+                                {sharedSection}
+                            </div>
+                        )}
+                    />
                 );
             })()}
 

@@ -11,6 +11,7 @@ import { foldText } from '../lib/textSearch';
 import { useAiEnabled } from '../lib/aiStatus';
 import { useAuth } from '../contexts/AuthContext';
 import { aiErrorKey } from '../components/app/MagicInput';
+import WorkspaceBoard, { type WorkspacePanelDef } from '../components/app/WorkspaceBoard';
 
 interface MealPlan {
     id: string;
@@ -738,217 +739,252 @@ const MealPlanning: React.FC = () => {
                 </div>
             </div>
 
-            {/* The recipe book, to drag recipes onto the planner. It stays in
-                view while the weeks scroll under it. */}
-            {recipeBookOpen && (
-                <Card className="sticky top-20 z-20 hidden md:block">
-                    <CardContent className="space-y-3 p-4">
-                        <div className="flex flex-wrap items-center gap-3">
-                            <h2 className="text-body font-semibold">{t('meals:recipeBook.title')}</h2>
-                            <p className="text-micro text-muted-foreground">{t('meals:recipeBook.hint')}</p>
-                            <Input
-                                type="search"
-                                value={bookQuery}
-                                onChange={(e) => setBookQuery(e.target.value)}
-                                placeholder={t('meals:form.recipeSearch')}
-                                aria-label={t('meals:form.recipeSearch')}
-                                className="ml-auto w-56 max-w-full"
-                            />
-                        </div>
-                        {bookTags.length > 0 && (
-                            <div className="flex max-h-16 flex-wrap gap-1.5 overflow-y-auto" role="radiogroup" aria-label={t('meals:recipeBook.tags')}>
-                                {[null, ...bookTags].map((tag) => (
-                                    <button
-                                        key={tag ?? ''}
-                                        type="button"
-                                        role="radio"
-                                        aria-checked={bookTag === tag}
-                                        onClick={() => setBookTag(tag)}
-                                        className={`rounded-full border px-2.5 py-1 text-micro ${
-                                            bookTag === tag
-                                                ? 'border-primary bg-primary-soft text-primary'
-                                                : 'border-border text-muted-foreground hover:bg-surface-2'
-                                        }`}
-                                    >
-                                        {tag ?? t('meals:recipeBook.allTags')}
-                                    </button>
-                                ))}
+            {(() => {
+                const recipeBookNode = recipeBookOpen ? (
+                    <Card className="sticky top-20 z-20 hidden md:block">
+                        <CardContent className="space-y-3 p-4">
+                            <div className="flex flex-wrap items-center gap-3">
+                                <h2 className="text-body font-semibold">{t('meals:recipeBook.title')}</h2>
+                                <p className="text-micro text-muted-foreground">{t('meals:recipeBook.hint')}</p>
+                                <Input
+                                    type="search"
+                                    value={bookQuery}
+                                    onChange={(e) => setBookQuery(e.target.value)}
+                                    placeholder={t('meals:form.recipeSearch')}
+                                    aria-label={t('meals:form.recipeSearch')}
+                                    className="ml-auto w-56 max-w-full"
+                                />
                             </div>
-                        )}
-                        {bookRecipes.length === 0 ? (
-                            <p className="text-micro text-muted-foreground">{t('meals:recipeBook.empty')}</p>
-                        ) : (
-                            <ul className="flex max-h-32 flex-wrap gap-1.5 overflow-y-auto">
-                                {bookRecipes.map((recipe) => (
-                                    <li
-                                        key={recipe.id}
-                                        {...recipeDrag(recipe)}
-                                        title={recipeCategoryLabel(recipe.category)}
-                                        className="flex cursor-grab items-center gap-1 rounded-input border border-border bg-surface-2 px-2 py-1 text-body-sm active:cursor-grabbing"
-                                    >
-                                        <GripVertical className="h-3.5 w-3.5 flex-shrink-0 text-muted-foreground" />
-                                        {recipe.name}
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
-                    </CardContent>
-                </Card>
-            )}
+                            {bookTags.length > 0 && (
+                                <div className="flex max-h-16 flex-wrap gap-1.5 overflow-y-auto" role="radiogroup" aria-label={t('meals:recipeBook.tags')}>
+                                    {[null, ...bookTags].map((tag) => (
+                                        <button
+                                            key={tag ?? ''}
+                                            type="button"
+                                            role="radio"
+                                            aria-checked={bookTag === tag}
+                                            onClick={() => setBookTag(tag)}
+                                            className={`rounded-full border px-2.5 py-1 text-micro ${
+                                                bookTag === tag
+                                                    ? 'border-primary bg-primary-soft text-primary'
+                                                    : 'border-border text-muted-foreground hover:bg-surface-2'
+                                            }`}
+                                        >
+                                            {tag ?? t('meals:recipeBook.allTags')}
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
+                            {bookRecipes.length === 0 ? (
+                                <p className="text-micro text-muted-foreground">{t('meals:recipeBook.empty')}</p>
+                            ) : (
+                                <ul className="flex max-h-32 flex-wrap gap-1.5 overflow-y-auto">
+                                    {bookRecipes.map((recipe) => (
+                                        <li
+                                            key={recipe.id}
+                                            {...recipeDrag(recipe)}
+                                            title={recipeCategoryLabel(recipe.category)}
+                                            className="flex cursor-grab items-center gap-1 rounded-input border border-border bg-surface-2 px-2 py-1 text-body-sm active:cursor-grabbing"
+                                        >
+                                            <GripVertical className="h-3.5 w-3.5 flex-shrink-0 text-muted-foreground" />
+                                            {recipe.name}
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </CardContent>
+                    </Card>
+                ) : null;
 
-            {weeks.map((week) => (
-            <Card key={week.start.toISOString()}>
-                <CardContent className="p-4 sm:p-6">
-                    <h2 className="text-h2 font-semibold mb-4">
-                        {t('meals:weekOf', {
-                            start: format(week.start, datePattern('dd MMM'), { locale: dateLocale() }),
-                            end: format(week.end, datePattern('dd MMM yyyy'), { locale: dateLocale() }),
-                        })}
-                    </h2>
+                const weekCards = weeks.map((week, idx) => {
+                    const weekTitle = t('meals:weekOf', {
+                        start: format(week.start, datePattern('dd MMM'), { locale: dateLocale() }),
+                        end: format(week.end, datePattern('dd MMM yyyy'), { locale: dateLocale() }),
+                    });
+                    const node = (
+                        <Card key={week.start.toISOString()}>
+                            <CardContent className="p-4 sm:p-6">
+                                <h2 className="text-h2 font-semibold mb-4">{weekTitle}</h2>
 
-                    {/* Below 1024px the eight-column grid only fitted behind a
-                        sideways scroll (two days visible on a phone): one card
-                        per day instead, meals stacked. */}
-                    <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:hidden">
-                        {week.days.map((day) => (
-                            <div
-                                key={day.toISOString()}
-                                className={`rounded-card border p-3 ${isToday(day) ? 'border-primary' : 'border-border'}`}
-                            >
-                                <p className="mb-2 text-body-sm font-semibold first-letter:uppercase">
-                                    {format(day, datePattern('EEEE d MMMM'), { locale: dateLocale() })}
-                                </p>
-                                <div className="space-y-1.5">
-                                    {MEAL_TYPES.map((mealType) => {
-                                        const meal = getMealForSlot(day, mealType);
-                                        return (
-                                            <div
-                                                key={mealType}
-                                                role="button"
-                                                tabIndex={0}
-                                                {...slotDrag(day, mealType, meal)}
-                                                className={`flex min-h-[44px] cursor-pointer items-center gap-3 rounded-lg border bg-gradient-to-br px-3 py-1.5 ${getMealTypeColor(mealType)} ${dropRing(day, mealType)}`}
-                                                onClick={() => (meal ? handleEdit(meal) : handleAddMeal(day, mealType))}
-                                                onKeyDown={(e) => {
-                                                    if (e.key === 'Enter') meal ? handleEdit(meal) : handleAddMeal(day, mealType);
-                                                }}
-                                            >
-                                                <span className="w-24 flex-shrink-0 text-micro font-medium text-muted-foreground">
-                                                    {mealTypeLabel(mealType)}
-                                                </span>
-                                                {meal ? (
-                                                    <>
-                                                        <span className="min-w-0 flex-1 break-words text-body-sm font-medium">
-                                                            {meal.recipe?.name || meal.custom_meal}
-                                                        </span>
-                                                        <button
-                                                            type="button"
-                                                            title={t('common:actions.delete')}
-                                                            aria-label={t('common:actions.delete')}
-                                                            onClick={(e) => {
-                                                                e.stopPropagation();
-                                                                handleDelete(meal.id);
+                                {/* Below 1024px the eight-column grid only fitted behind a
+                                    sideways scroll (two days visible on a phone): one card
+                                    per day instead, meals stacked. */}
+                                <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:hidden">
+                                    {week.days.map((day) => (
+                                        <div
+                                            key={day.toISOString()}
+                                            className={`rounded-card border p-3 ${isToday(day) ? 'border-primary' : 'border-border'}`}
+                                        >
+                                            <p className="mb-2 text-body-sm font-semibold first-letter:uppercase">
+                                                {format(day, datePattern('EEEE d MMMM'), { locale: dateLocale() })}
+                                            </p>
+                                            <div className="space-y-1.5">
+                                                {MEAL_TYPES.map((mealType) => {
+                                                    const meal = getMealForSlot(day, mealType);
+                                                    return (
+                                                        <div
+                                                            key={mealType}
+                                                            role="button"
+                                                            tabIndex={0}
+                                                            {...slotDrag(day, mealType, meal)}
+                                                            className={`flex min-h-[44px] cursor-pointer items-center gap-3 rounded-lg border bg-gradient-to-br px-3 py-1.5 ${getMealTypeColor(mealType)} ${dropRing(day, mealType)}`}
+                                                            onClick={() => (meal ? handleEdit(meal) : handleAddMeal(day, mealType))}
+                                                            onKeyDown={(e) => {
+                                                                if (e.key === 'Enter') meal ? handleEdit(meal) : handleAddMeal(day, mealType);
                                                             }}
-                                                            className="-mr-1.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded hover:bg-card/70"
                                                         >
-                                                            <Trash2 className="h-3.5 w-3.5 text-red-500" />
-                                                        </button>
-                                                    </>
-                                                ) : (
-                                                    <Plus className="ml-auto h-4 w-4 opacity-40" />
-                                                )}
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-
-                    {/* Weekly Grid */}
-                    <div className="hidden overflow-x-auto xl:block">
-                        <div className="min-w-[800px]">
-                            {/* Header */}
-                            <div className="grid grid-cols-8 gap-2 mb-2">
-                                <div className="font-semibold text-body-sm text-muted-foreground"></div>
-                                {week.days.map((day) => (
-                                    <div key={day.toISOString()} className="text-center">
-                                        <div className={`font-semibold text-body-sm capitalize ${isToday(day) ? 'text-primary' : ''}`}>
-                                            {format(day, 'EEE', { locale: dateLocale() })}
-                                        </div>
-                                        <div className="text-label text-muted-foreground">
-                                            {format(day, datePattern('dd MMM'), { locale: dateLocale() })}
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-
-                            {/* Meal Rows */}
-                            {MEAL_TYPES.map((mealType) => (
-                                <div key={mealType} className="grid grid-cols-8 gap-2 mb-2">
-                                    <div className="flex items-center font-medium text-body-sm text-muted-foreground">
-                                        {mealTypeLabel(mealType)}
-                                    </div>
-                                    {week.days.map((day) => {
-                                        const meal = getMealForSlot(day, mealType);
-                                        return (
-                                            <div
-                                                key={`${day.toISOString()}-${mealType}`}
-                                                {...slotDrag(day, mealType, meal)}
-                                                className={`min-h-[80px] p-2 rounded-lg border bg-gradient-to-br ${getMealTypeColor(
-                                                    mealType
-                                                )} ${meal ? 'cursor-grab hover:shadow-md active:cursor-grabbing' : 'cursor-pointer hover:bg-opacity-80'
-                                                    } ${dropRing(day, mealType)} transition-all`}
-                                                onClick={() =>
-                                                    meal ? handleEdit(meal) : handleAddMeal(day, mealType)
-                                                }
-                                            >
-                                                {meal ? (
-                                                    <div className="space-y-1">
-                                                        <div className="font-medium text-body-sm line-clamp-2">
-                                                            {meal.recipe?.name || meal.custom_meal}
+                                                            <span className="w-24 flex-shrink-0 text-micro font-medium text-muted-foreground">
+                                                                {mealTypeLabel(mealType)}
+                                                            </span>
+                                                            {meal ? (
+                                                                <>
+                                                                    <span className="min-w-0 flex-1 break-words text-body-sm font-medium">
+                                                                        {meal.recipe?.name || meal.custom_meal}
+                                                                    </span>
+                                                                    <button
+                                                                        type="button"
+                                                                        title={t('common:actions.delete')}
+                                                                        aria-label={t('common:actions.delete')}
+                                                                        onClick={(e) => {
+                                                                            e.stopPropagation();
+                                                                            handleDelete(meal.id);
+                                                                        }}
+                                                                        className="-mr-1.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded hover:bg-card/70"
+                                                                    >
+                                                                        <Trash2 className="h-3.5 w-3.5 text-red-500" />
+                                                                    </button>
+                                                                </>
+                                                            ) : (
+                                                                <Plus className="ml-auto h-4 w-4 opacity-40" />
+                                                            )}
                                                         </div>
-                                                        {meal.notes && (
-                                                            <div className="text-[10px] text-muted-foreground line-clamp-1">
-                                                                {meal.notes}
-                                                            </div>
-                                                        )}
-                                                        <div className="flex gap-1 mt-2">
-                                                            <button
-                                                                onClick={(e) => {
-                                                                    e.stopPropagation();
-                                                                    handleEdit(meal);
-                                                                }}
-                                                                className="p-1 hover:bg-card/70 rounded"
-                                                            >
-                                                                <Edit2 className="h-3 w-3" />
-                                                            </button>
-                                                            <button
-                                                                onClick={(e) => {
-                                                                    e.stopPropagation();
-                                                                    handleDelete(meal.id);
-                                                                }}
-                                                                className="p-1 hover:bg-card/70 rounded"
-                                                            >
-                                                                <Trash2 className="h-3 w-3 text-red-500" />
-                                                            </button>
-                                                        </div>
-                                                    </div>
-                                                ) : (
-                                                    <div className="flex items-center justify-center h-full opacity-40">
-                                                        <Plus className="h-5 w-5" />
-                                                    </div>
-                                                )}
+                                                    );
+                                                })}
                                             </div>
-                                        );
-                                    })}
+                                        </div>
+                                    ))}
                                 </div>
-                            ))}
-                        </div>
-                    </div>
-                </CardContent>
-            </Card>
-            ))}
+
+                                {/* Weekly Grid */}
+                                <div className="hidden overflow-x-auto xl:block">
+                                    <div className="min-w-[800px]">
+                                        {/* Header */}
+                                        <div className="grid grid-cols-8 gap-2 mb-2">
+                                            <div className="font-semibold text-body-sm text-muted-foreground"></div>
+                                            {week.days.map((day) => (
+                                                <div key={day.toISOString()} className="text-center">
+                                                    <div className={`font-semibold text-body-sm capitalize ${isToday(day) ? 'text-primary' : ''}`}>
+                                                        {format(day, 'EEE', { locale: dateLocale() })}
+                                                    </div>
+                                                    <div className="text-label text-muted-foreground">
+                                                        {format(day, datePattern('dd MMM'), { locale: dateLocale() })}
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+
+                                        {/* Meal Rows */}
+                                        {MEAL_TYPES.map((mealType) => (
+                                            <div key={mealType} className="grid grid-cols-8 gap-2 mb-2">
+                                                <div className="flex items-center font-medium text-body-sm text-muted-foreground">
+                                                    {mealTypeLabel(mealType)}
+                                                </div>
+                                                {week.days.map((day) => {
+                                                    const meal = getMealForSlot(day, mealType);
+                                                    return (
+                                                        <div
+                                                            key={`${day.toISOString()}-${mealType}`}
+                                                            {...slotDrag(day, mealType, meal)}
+                                                            className={`min-h-[80px] p-2 rounded-lg border bg-gradient-to-br ${getMealTypeColor(
+                                                                mealType
+                                                            )} ${meal ? 'cursor-grab hover:shadow-md active:cursor-grabbing' : 'cursor-pointer hover:bg-opacity-80'
+                                                                } ${dropRing(day, mealType)} transition-all`}
+                                                            onClick={() =>
+                                                                meal ? handleEdit(meal) : handleAddMeal(day, mealType)
+                                                            }
+                                                        >
+                                                            {meal ? (
+                                                                <div className="space-y-1">
+                                                                    <div className="font-medium text-body-sm line-clamp-2">
+                                                                        {meal.recipe?.name || meal.custom_meal}
+                                                                    </div>
+                                                                    {meal.notes && (
+                                                                        <div className="text-[10px] text-muted-foreground line-clamp-1">
+                                                                            {meal.notes}
+                                                                        </div>
+                                                                    )}
+                                                                    <div className="flex gap-1 mt-2">
+                                                                        <button
+                                                                            onClick={(e) => {
+                                                                                e.stopPropagation();
+                                                                                handleEdit(meal);
+                                                                            }}
+                                                                            className="p-1 hover:bg-card/70 rounded"
+                                                                        >
+                                                                            <Edit2 className="h-3 w-3" />
+                                                                        </button>
+                                                                        <button
+                                                                            onClick={(e) => {
+                                                                                e.stopPropagation();
+                                                                                handleDelete(meal.id);
+                                                                            }}
+                                                                            className="p-1 hover:bg-card/70 rounded"
+                                                                        >
+                                                                            <Trash2 className="h-3 w-3 text-red-500" />
+                                                                        </button>
+                                                                    </div>
+                                                                </div>
+                                                            ) : (
+                                                                <div className="flex items-center justify-center h-full opacity-40">
+                                                                    <Plus className="h-5 w-5" />
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    );
+                                                })}
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    );
+                    return { id: `week-${idx}`, title: weekTitle, node };
+                });
+
+                const panels: WorkspacePanelDef[] = [];
+                if (recipeBookNode) {
+                    panels.push({
+                        id: 'recipe-book',
+                        title: t('meals:recipeBook.title'),
+                        defaultW: 12,
+                        minW: 4,
+                        content: recipeBookNode,
+                    });
+                }
+                for (const w of weekCards) {
+                    panels.push({
+                        id: w.id,
+                        title: w.title,
+                        defaultW: 12,
+                        minW: 6,
+                        content: w.node,
+                    });
+                }
+
+                return (
+                    <WorkspaceBoard
+                        pageId="meal-planning"
+                        panels={panels}
+                        renderStandard={() => (
+                            <div className="space-y-6">
+                                {recipeBookNode}
+                                {weekCards.map((w) => w.node)}
+                            </div>
+                        )}
+                    />
+                );
+            })()}
 
             {/* Dialog */}
             <Dialog

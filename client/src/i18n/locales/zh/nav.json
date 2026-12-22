@@ -43,7 +43,9 @@
     "profile": "个人资料",
     "toggleTheme": "切换主题",
     "logout": "退出登录",
-    "openMenu": "打开菜单"
+    "openMenu": "打开菜单",
+    "editLayout": "编辑布局",
+    "doneLayout": "完成"
   },
   "offline": "当前处于离线模式，显示的数据来自缓存。恢复连接后即可继续更改。",
   "pageTitleFallback": "首页",

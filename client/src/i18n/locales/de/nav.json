@@ -43,7 +43,9 @@
     "profile": "Profil",
     "toggleTheme": "Design wechseln",
     "logout": "Abmelden",
-    "openMenu": "Menü öffnen"
+    "openMenu": "Menü öffnen",
+    "editLayout": "Layout bearbeiten",
+    "doneLayout": "Fertig"
   },
   "offline": "Offline-Modus. Die angezeigten Daten stammen aus dem Cache. Änderungen sind wieder möglich, sobald die Verbindung zurück ist.",
   "pageTitleFallback": "Startseite",

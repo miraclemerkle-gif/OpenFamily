@@ -20,6 +20,7 @@ import { format, parseISO } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import { dateLocale, intlLocale, datePattern } from '../i18n/format';
 import { useCategories } from '../hooks/useCategories';
+import WorkspaceBoard, { type WorkspacePanelDef } from '../components/app/WorkspaceBoard';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -617,163 +618,165 @@ const Budget: React.FC = () => {
                 </div>
             )}
 
-            {mode === 'analytics' && (
-                <div className="px-4 pt-4 [&>*]:mb-3 [&>*]:break-inside-avoid xl:columns-2 xl:gap-6">
-                            {/* Répartition par catégorie */}
-                            <ChartCard
-                                title={t('budget:charts.expensesByCategory')}
-                                subtitle={format(new Date(currentYear, currentMonth - 1), datePattern('MMMM yyyy'), { locale: dateLocale() })}
-                            >
-                                {stats && stats.byCategory.length > 0 ? (
-                                    <ResponsiveContainer width="100%" height={240}>
-                                        <PieChart>
-                                            <Pie
-                                                data={stats.byCategory}
-                                                dataKey="category_total"
-                                                nameKey="category"
-                                                cx="50%"
-                                                cy="50%"
-                                                outerRadius={80}
-                                                label={(e: any) => categoryLabel(e.category)}
-                                            >
-                                                {stats.byCategory.map((_, i) => (
-                                                    <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
-                                                ))}
-                                            </Pie>
-                                            <Tooltip formatter={(v: number) => formatCurrency(v, currency)} />
-                                        </PieChart>
-                                    </ResponsiveContainer>
-                                ) : (
-                                    <p className="text-sm text-muted-foreground text-center py-8">{t('budget:charts.noExpenses')}</p>
-                                )}
-                            </ChartCard>
-
-                            {/* Évolution mensuelle */}
-                            <ChartCard title={t('budget:charts.yearEvolution')} subtitle={`${currentYear}`}>
-                                <ResponsiveContainer width="100%" height={240}>
-                                    <BarChart data={monthly.map((m) => ({
-                                        month: format(new Date(currentYear, m.month - 1), 'MMM', { locale: dateLocale() }),
-                                        expenses: m.totalExpenses,
-                                        income: m.totalIncome,
-                                    }))}>
-                                        <XAxis dataKey="month" tick={{ fontSize: 11 }} />
-                                        <YAxis tick={{ fontSize: 11 }} width={40} />
-                                        <Tooltip formatter={(v: number) => formatCurrency(v, currency)} />
-                                        <Legend wrapperStyle={{ fontSize: 12 }} />
-                                        <Bar dataKey="income" name={t('budget:charts.income')} fill="#10b981" radius={[4, 4, 0, 0]} />
-                                        <Bar dataKey="expenses" name={t('budget:charts.expenses')} fill="#ef4444" radius={[4, 4, 0, 0]} />
-                                    </BarChart>
-                                </ResponsiveContainer>
-                            </ChartCard>
-
-                            {/* Plafonds par catégorie */}
-                            <ChartCard
-                                title={t('budget:limits.title')}
-                                subtitle={t('budget:limits.subtitle')}
-                                action={canEdit ? (
-                                    <button
-                                        onClick={() => openLimitSheet()}
-                                        className="flex shrink-0 items-center gap-1 whitespace-nowrap text-sm font-medium text-primary transition-transform active:scale-95"
+            {mode === 'analytics' && (() => {
+                const categoryChartNode = (
+                    /* Répartition par catégorie */
+                    <ChartCard
+                        title={t('budget:charts.expensesByCategory')}
+                        subtitle={format(new Date(currentYear, currentMonth - 1), datePattern('MMMM yyyy'), { locale: dateLocale() })}
+                    >
+                        {stats && stats.byCategory.length > 0 ? (
+                            <ResponsiveContainer width="100%" height={240}>
+                                <PieChart>
+                                    <Pie
+                                        data={stats.byCategory}
+                                        dataKey="category_total"
+                                        nameKey="category"
+                                        cx="50%"
+                                        cy="50%"
+                                        outerRadius={80}
+                                        label={(e: any) => categoryLabel(e.category)}
                                     >
-                                        <Plus className="h-4 w-4 shrink-0" /> {t('budget:limits.define')}
-                                    </button>
-                                ) : undefined}
+                                        {stats.byCategory.map((_, i) => (
+                                            <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
+                                        ))}
+                                    </Pie>
+                                    <Tooltip formatter={(v: number) => formatCurrency(v, currency)} />
+                                </PieChart>
+                            </ResponsiveContainer>
+                        ) : (
+                            <p className="text-sm text-muted-foreground text-center py-8">{t('budget:charts.noExpenses')}</p>
+                        )}
+                    </ChartCard>
+                );
+
+                const yearChartNode = (
+                    /* Évolution mensuelle */
+                    <ChartCard title={t('budget:charts.yearEvolution')} subtitle={`${currentYear}`}>
+                        <ResponsiveContainer width="100%" height={240}>
+                            <BarChart data={monthly.map((m) => ({
+                                month: format(new Date(currentYear, m.month - 1), 'MMM', { locale: dateLocale() }),
+                                expenses: m.totalExpenses,
+                                income: m.totalIncome,
+                            }))}>
+                                <XAxis dataKey="month" tick={{ fontSize: 11 }} />
+                                <YAxis tick={{ fontSize: 11 }} width={40} />
+                                <Tooltip formatter={(v: number) => formatCurrency(v, currency)} />
+                                <Legend wrapperStyle={{ fontSize: 12 }} />
+                                <Bar dataKey="income" name={t('budget:charts.income')} fill="#10b981" radius={[4, 4, 0, 0]} />
+                                <Bar dataKey="expenses" name={t('budget:charts.expenses')} fill="#ef4444" radius={[4, 4, 0, 0]} />
+                            </BarChart>
+                        </ResponsiveContainer>
+                    </ChartCard>
+                );
+
+                const limitsNode = (
+                    /* Plafonds par catégorie */
+                    <ChartCard
+                        title={t('budget:limits.title')}
+                        subtitle={t('budget:limits.subtitle')}
+                        action={canEdit ? (
+                            <button
+                                onClick={() => openLimitSheet()}
+                                className="flex shrink-0 items-center gap-1 whitespace-nowrap text-sm font-medium text-primary transition-transform active:scale-95"
                             >
-                                {limits.length === 0 ? (
-                                    <p className="text-sm text-muted-foreground text-center py-6">
-                                        {t('budget:limits.none')}
-                                    </p>
-                                ) : (
-                                    <div className="space-y-3">
-                                        {limits.map((l) => {
-                                            const spent = spentByCategory[l.category] || 0;
-                                            const ratio = l.monthly_limit > 0 ? Math.min(spent / l.monthly_limit, 1) : 0;
-                                            const over = spent >= l.monthly_limit && l.monthly_limit > 0;
-                                            const warn = ratio >= 0.8 && !over;
-                                            return (
-                                                <button
-                                                    key={l.id}
-                                                    onClick={() => canEdit && openLimitSheet(l.category)}
-                                                    className="w-full text-left"
-                                                    disabled={!canEdit}
-                                                >
-                                                    <div className="flex items-center justify-between text-sm mb-1">
-                                                        <span className="font-medium">{categoryLabel(l.category)}</span>
-                                                        <span className={over ? 'text-danger font-semibold' : warn ? 'text-warning' : 'text-muted-foreground'}>
-                                                            {formatCurrency(spent, currency)} / {formatCurrency(l.monthly_limit, currency)}
-                                                        </span>
-                                                    </div>
-                                                    <div className="h-2 rounded-full bg-surface-2 overflow-hidden">
-                                                        <div
-                                                            className={`h-full rounded-full transition-all ${over ? 'bg-danger/100' : warn ? 'bg-warning/100' : 'bg-success/100'}`}
-                                                            style={{ width: `${ratio * 100}%` }}
-                                                        />
-                                                    </div>
-                                                </button>
-                                            );
-                                        })}
-                                    </div>
-                                )}
-                            </ChartCard>
-                </div>
-            )}
+                                <Plus className="h-4 w-4 shrink-0" /> {t('budget:limits.define')}
+                            </button>
+                        ) : undefined}
+                    >
+                        {limits.length === 0 ? (
+                            <p className="text-sm text-muted-foreground text-center py-6">
+                                {t('budget:limits.none')}
+                            </p>
+                        ) : (
+                            <div className="space-y-3">
+                                {limits.map((l) => {
+                                    const spent = spentByCategory[l.category] || 0;
+                                    const ratio = l.monthly_limit > 0 ? Math.min(spent / l.monthly_limit, 1) : 0;
+                                    const over = spent >= l.monthly_limit && l.monthly_limit > 0;
+                                    const warn = ratio >= 0.8 && !over;
+                                    return (
+                                        <button
+                                            key={l.id}
+                                            onClick={() => canEdit && openLimitSheet(l.category)}
+                                            className="w-full text-left"
+                                            disabled={!canEdit}
+                                        >
+                                            <div className="flex items-center justify-between text-sm mb-1">
+                                                <span className="font-medium">{categoryLabel(l.category)}</span>
+                                                <span className={over ? 'text-danger font-semibold' : warn ? 'text-warning' : 'text-muted-foreground'}>
+                                                    {formatCurrency(spent, currency)} / {formatCurrency(l.monthly_limit, currency)}
+                                                </span>
+                                            </div>
+                                            <div className="h-2 rounded-full bg-surface-2 overflow-hidden">
+                                                <div
+                                                    className={`h-full rounded-full transition-all ${over ? 'bg-danger/100' : warn ? 'bg-warning/100' : 'bg-success/100'}`}
+                                                    style={{ width: `${ratio * 100}%` }}
+                                                />
+                                            </div>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        )}
+                    </ChartCard>
+                );
 
-            <div className="px-4 pt-4 [&>*]:mb-3 [&>*]:break-inside-avoid xl:columns-2 xl:gap-6" style={{ display: mode === 'classic' ? undefined : 'none' }}>
+                const analyticsPanels: WorkspacePanelDef[] = [
+                    { id: 'category-chart', title: t('budget:charts.expensesByCategory'), defaultW: 6, minW: 4, content: categoryChartNode },
+                    { id: 'year-chart', title: t('budget:charts.yearEvolution'), defaultW: 6, minW: 4, content: yearChartNode },
+                    { id: 'limits', title: t('budget:limits.title'), defaultW: 12, minW: 4, content: limitsNode },
+                ];
 
-                {/* Bannière lecture seule (enfant) */}
-                {!canEdit && (
-                    <div className="rounded-card bg-warning/10 border border-warning/30 p-3 flex items-center gap-2">
-                        <Lock className="w-4 h-4 text-warning flex-shrink-0" />
-                        <p className="text-sm text-warning">
-                            {t('budget:readOnly')}
+                return (
+                    <div className="px-4 pt-4">
+                        <WorkspaceBoard
+                            pageId="budget-analytics"
+                            panels={analyticsPanels}
+                            renderStandard={() => (
+                                <div className="[&>*]:mb-3 [&>*]:break-inside-avoid xl:columns-2 xl:gap-6">
+                                    {categoryChartNode}
+                                    {yearChartNode}
+                                    {limitsNode}
+                                </div>
+                            )}
+                        />
+                    </div>
+                );
+            })()}
+
+            {mode === 'classic' && (() => {
+                const balanceNode = (
+                    <div data-workspace-surface="" className={`rounded-card p-5 ${balancePositive ? 'bg-success/10' : 'bg-danger/10'}`}>
+                        <div className="flex items-center gap-2 mb-1">
+                            <Wallet className={`w-4 h-4 ${balancePositive ? 'text-success' : 'text-danger'}`} />
+                            <span className="text-sm font-medium text-muted-foreground">{t('budget:balance.current')}</span>
+                        </div>
+                        <p className={`text-4xl font-bold tracking-tight ${balancePositive ? 'text-success' : 'text-danger'}`}>
+                            {formatCurrency(forecast?.currentBalance ?? 0, currency)}
+                        </p>
+                        <p className="text-xs text-muted-foreground mt-1">
+                            {t('budget:balance.opening', {
+                                amount: formatCurrency(forecast?.openingBalance ?? 0, currency),
+                            })}
+                        </p>
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                            {t('budget:balance.pointed', { count: pointedCount })}
+                            {' '}· {t('budget:balance.expenses', { count: expenses.length })}
                         </p>
                     </div>
-                )}
+                );
 
-                {/* Alertes de plafond */}
-                {limitAlerts.length > 0 && (
-                    <div className="rounded-card bg-danger/10 border border-danger/20 p-3 space-y-1.5">
-                        <div className="flex items-center gap-2">
-                            <AlertTriangle className="w-4 h-4 text-danger flex-shrink-0" />
-                            <p className="text-sm font-medium text-danger">{t('budget:alerts.title')}</p>
-                        </div>
-                        {limitAlerts.map((l) => (
-                            <p key={l.id} className="text-xs text-danger/80 pl-6">
-                                {categoryLabel(l.category)} : {formatCurrency(l.spent, currency)} / {formatCurrency(l.monthly_limit, currency)}
-                                {l.spent >= l.monthly_limit ? t('budget:alerts.over') : t('budget:alerts.warn')}
-                            </p>
-                        ))}
-                    </div>
-                )}
+                const hasAccountsPanel = Boolean(accounts && (accounts.accounts.length > 0 || canEdit));
+                const accountsNode = (
+                    <AccountsPanel data={accounts} transfers={transfers} currency={currency} canEdit={canEdit} onChanged={reload} />
+                );
 
-
-                <div className={`rounded-card p-5 ${balancePositive ? 'bg-success/10' : 'bg-danger/10'}`}>
-                    <div className="flex items-center gap-2 mb-1">
-                        <Wallet className={`w-4 h-4 ${balancePositive ? 'text-success' : 'text-danger'}`} />
-                        <span className="text-sm font-medium text-muted-foreground">{t('budget:balance.current')}</span>
-                    </div>
-                    <p className={`text-4xl font-bold tracking-tight ${balancePositive ? 'text-success' : 'text-danger'}`}>
-                        {formatCurrency(forecast?.currentBalance ?? 0, currency)}
-                    </p>
-                    <p className="text-xs text-muted-foreground mt-1">
-                        {t('budget:balance.opening', {
-                            amount: formatCurrency(forecast?.openingBalance ?? 0, currency),
-                        })}
-                    </p>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                        {t('budget:balance.pointed', { count: pointedCount })}
-                        {' '}· {t('budget:balance.expenses', { count: expenses.length })}
-                    </p>
-                </div>
-
-                <AccountsPanel data={accounts} transfers={transfers} currency={currency} canEdit={canEdit} onChanged={reload} />
-
-                {/* Prévisionnel */}
-                {forecast && (
-                    forecast.upcomingRecurringExpenses > 0 ||
-                    forecast.upcomingRecurringIncome > 0
-                ) && (
-                    <div className={`rounded-card p-4 border-2 ${forecastPositive ? 'border-info/20 bg-info/5' : 'border-peach/20 bg-peach/5'}`}>
+                const hasForecastPanel = Boolean(
+                    forecast && (forecast.upcomingRecurringExpenses > 0 || forecast.upcomingRecurringIncome > 0)
+                );
+                const forecastNode = hasForecastPanel && forecast ? (
+                    <div data-workspace-surface="" className={`rounded-card p-4 border-2 ${forecastPositive ? 'border-info/20 bg-info/5' : 'border-peach/20 bg-peach/5'}`}>
                         <div className="flex items-center gap-2 mb-1">
                             <Eye className={`w-4 h-4 ${forecastPositive ? 'text-info' : 'text-peach'}`} />
                             <span className="text-sm font-medium text-muted-foreground">{t('budget:forecast.title')}</span>
@@ -788,182 +791,257 @@ const Budget: React.FC = () => {
                             })}
                         </p>
                     </div>
-                )}
+                ) : null;
 
-                {/* Prélèvements récurrents */}
-                <section>
-                    <div className="flex items-center justify-between mb-2 mt-4">
-                        <div className="flex items-center gap-2">
-                            <RefreshCw className="w-4 h-4 text-muted-foreground" />
-                            <h2 className="font-semibold text-base">{t('budget:sections.recurring')}</h2>
-                            {recurring.length > 0 && (
-                                <span className="text-xs bg-surface-2 text-muted-foreground px-2 py-0.5 rounded-full">
-                                    {pointedCount}/{recurring.length}
-                                </span>
-                            )}
+                const recurringNode = (
+                    <section>
+                        <div className="flex items-center justify-between mb-2 mt-4">
+                            <div className="flex items-center gap-2">
+                                <RefreshCw className="w-4 h-4 text-muted-foreground" />
+                                <h2 className="font-semibold text-base">{t('budget:sections.recurring')}</h2>
+                                {recurring.length > 0 && (
+                                    <span className="text-xs bg-surface-2 text-muted-foreground px-2 py-0.5 rounded-full">
+                                        {pointedCount}/{recurring.length}
+                                    </span>
+                                )}
+                            </div>
                         </div>
-                    </div>
 
-                    {recurring.length === 0 ? (
-                        <div className="rounded-card border border-dashed border-border p-6 text-center">
-                            <RefreshCw className="w-8 h-8 text-muted-foreground mx-auto mb-2 opacity-40" />
-                            <p className="text-sm text-muted-foreground">{t('budget:recurring.empty')}</p>
-                        </div>
-                    ) : (
-                        <div className="space-y-2">
-                            {recurring.map((r) => (
-                                <div
-                                    key={r.occurrence_id ?? `${r.id}:${r.occurrence_date ?? r.debit_day}`}
-                                    className={`flex items-start gap-3 rounded-card p-4 transition-all
-                                        ${r.is_pointed ? 'bg-surface-1 opacity-60' : 'bg-surface-1 border border-border shadow-sm'}`}
-                                >
-                                    <button
-                                        onClick={() => handleTogglePoint(r)}
-                                        disabled={!canEdit}
-                                        className={`mt-0.5 flex-shrink-0 w-7 h-7 rounded-full border-2 flex items-center justify-center
-                                            transition-all active:scale-90 disabled:opacity-50
-                                            ${r.is_pointed ? 'bg-success/100 border-success' : 'border-border hover:border-success/50'}`}
-                                        title={r.is_pointed ? t('budget:recurring.markOff') : t('budget:recurring.markOn')}
+                        {recurring.length === 0 ? (
+                            <div className="rounded-card border border-dashed border-border p-6 text-center">
+                                <RefreshCw className="w-8 h-8 text-muted-foreground mx-auto mb-2 opacity-40" />
+                                <p className="text-sm text-muted-foreground">{t('budget:recurring.empty')}</p>
+                            </div>
+                        ) : (
+                            <div className="space-y-2">
+                                {recurring.map((r) => (
+                                    <div
+                                        key={r.occurrence_id ?? `${r.id}:${r.occurrence_date ?? r.debit_day}`}
+                                        data-workspace-surface=""
+                                        className={`flex items-start gap-3 rounded-card p-4 transition-all
+                                            ${r.is_pointed ? 'bg-surface-1 opacity-60' : 'bg-surface-1 border border-border shadow-sm'}`}
                                     >
-                                        {r.is_pointed && <Check className="w-4 h-4 text-white" strokeWidth={3} />}
-                                    </button>
+                                        <button
+                                            onClick={() => handleTogglePoint(r)}
+                                            disabled={!canEdit}
+                                            className={`mt-0.5 flex-shrink-0 w-7 h-7 rounded-full border-2 flex items-center justify-center
+                                                transition-all active:scale-90 disabled:opacity-50
+                                                ${r.is_pointed ? 'bg-success/100 border-success' : 'border-border hover:border-success/50'}`}
+                                            title={r.is_pointed ? t('budget:recurring.markOff') : t('budget:recurring.markOn')}
+                                        >
+                                            {r.is_pointed && <Check className="w-4 h-4 text-white" strokeWidth={3} />}
+                                        </button>
 
-                                    {/* Two lines at every width: what and how much, then
-                                        when and how often with the actions. Side by side,
-                                        the details were squeezed into one-letter columns
-                                        on a phone. */}
-                                    <div className="flex-1 min-w-0">
-                                        <div className="flex items-start justify-between gap-3">
-                                            <p className={`min-w-0 break-words font-medium text-base ${r.is_pointed ? 'line-through text-muted-foreground' : ''}`}>
-                                                {r.label}
-                                            </p>
-                                            <span className={`whitespace-nowrap text-base font-bold ${
-                                                r.is_pointed
-                                                    ? 'text-muted-foreground'
-                                                    : r.is_expense
-                                                        ? 'text-danger'
-                                                        : 'text-success'
-                                            }`}>
-                                                {r.is_expense ? '-' : '+'}{formatCurrency(r.amount, currency)}
-                                            </span>
-                                        </div>
-                                        <div className="mt-1 flex items-center justify-between gap-2">
-                                            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
-                                                <span className="whitespace-nowrap">{categoryLabel(r.category)}</span>
-                                                <span aria-hidden>·</span>
-                                                <span className="flex items-center gap-1 whitespace-nowrap">
-                                                    <Calendar className="w-3 h-3" />
-                                                    {r.occurrence_date
-                                                        ? new Date(`${r.occurrence_date}T00:00:00`).toLocaleDateString(intlLocale(), {
-                                                            month: 'short',
-                                                            day: 'numeric',
-                                                        })
-                                                        : `${t('budget:recurring.dayPrefix')} ${r.debit_day}`}
-                                                </span>
-                                                <span aria-hidden>·</span>
-                                                <span className="whitespace-nowrap">
-                                                    {t(`budget:recurring.frequency.${r.recurrence_frequency}`)}
+                                        {/* Two lines at every width: what and how much, then
+                                            when and how often with the actions. Side by side,
+                                            the details were squeezed into one-letter columns
+                                            on a phone. */}
+                                        <div className="flex-1 min-w-0">
+                                            <div className="flex items-start justify-between gap-3">
+                                                <p className={`min-w-0 break-words font-medium text-base ${r.is_pointed ? 'line-through text-muted-foreground' : ''}`}>
+                                                    {r.label}
+                                                </p>
+                                                <span className={`whitespace-nowrap text-base font-bold ${
+                                                    r.is_pointed
+                                                        ? 'text-muted-foreground'
+                                                        : r.is_expense
+                                                            ? 'text-danger'
+                                                            : 'text-success'
+                                                }`}>
+                                                    {r.is_expense ? '-' : '+'}{formatCurrency(r.amount, currency)}
                                                 </span>
                                             </div>
-                                            {canEdit && (
-                                                <div className="-mr-1.5 flex flex-shrink-0 items-center">
-                                                    <button
-                                                        onClick={() => openEditRecurring(r)}
-                                                        title={t('common:actions.edit')}
-                                                        aria-label={t('common:actions.edit')}
-                                                        className="flex h-8 w-8 items-center justify-center rounded-lg hover:bg-surface-2 transition-colors"
-                                                    >
-                                                        <Edit2 className="w-3.5 h-3.5 text-muted-foreground" />
-                                                    </button>
-                                                    <button
-                                                        onClick={() => handleDeleteRecurring(r.series_id ?? r.id)}
-                                                        title={t('common:actions.delete')}
-                                                        aria-label={t('common:actions.delete')}
-                                                        className="flex h-8 w-8 items-center justify-center rounded-lg hover:bg-danger/10 transition-colors"
-                                                    >
-                                                        <Trash2 className="w-3.5 h-3.5 text-danger/60" />
-                                                    </button>
+                                            <div className="mt-1 flex items-center justify-between gap-2">
+                                                <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+                                                    <span className="whitespace-nowrap">{categoryLabel(r.category)}</span>
+                                                    <span aria-hidden>·</span>
+                                                    <span className="flex items-center gap-1 whitespace-nowrap">
+                                                        <Calendar className="w-3 h-3" />
+                                                        {r.occurrence_date
+                                                            ? new Date(`${r.occurrence_date}T00:00:00`).toLocaleDateString(intlLocale(), {
+                                                                month: 'short',
+                                                                day: 'numeric',
+                                                            })
+                                                            : `${t('budget:recurring.dayPrefix')} ${r.debit_day}`}
+                                                    </span>
+                                                    <span aria-hidden>·</span>
+                                                    <span className="whitespace-nowrap">
+                                                        {t(`budget:recurring.frequency.${r.recurrence_frequency}`)}
+                                                    </span>
                                                 </div>
-                                            )}
+                                                {canEdit && (
+                                                    <div className="-mr-1.5 flex flex-shrink-0 items-center">
+                                                        <button
+                                                            onClick={() => openEditRecurring(r)}
+                                                            title={t('common:actions.edit')}
+                                                            aria-label={t('common:actions.edit')}
+                                                            className="flex h-8 w-8 items-center justify-center rounded-lg hover:bg-surface-2 transition-colors"
+                                                        >
+                                                            <Edit2 className="w-3.5 h-3.5 text-muted-foreground" />
+                                                        </button>
+                                                        <button
+                                                            onClick={() => handleDeleteRecurring(r.series_id ?? r.id)}
+                                                            title={t('common:actions.delete')}
+                                                            aria-label={t('common:actions.delete')}
+                                                            className="flex h-8 w-8 items-center justify-center rounded-lg hover:bg-danger/10 transition-colors"
+                                                        >
+                                                            <Trash2 className="w-3.5 h-3.5 text-danger/60" />
+                                                        </button>
+                                                    </div>
+                                                )}
+                                            </div>
                                         </div>
                                     </div>
+                                ))}
+                            </div>
+                        )}
+                    </section>
+                );
+
+                const expensesNode = (
+                    <section>
+                        <div className="flex items-center justify-between mb-2 mt-4">
+                            <div className="flex items-center gap-2">
+                                <TrendingDown className="w-4 h-4 text-danger" />
+                                <h2 className="font-semibold text-base">{t('budget:sections.expenses')}</h2>
+                                {expenses.length > 0 && (
+                                    <span className="text-xs bg-danger/10 text-danger px-2 py-0.5 rounded-full font-medium">
+                                        -{formatCurrency(expenses.reduce((s, e) => s + e.amount, 0), currency)}
+                                    </span>
+                                )}
+                            </div>
+                        </div>
+
+                        {expenses.length === 0 ? (
+                            <div className="rounded-card border border-dashed border-border p-5 text-center">
+                                <p className="text-sm text-muted-foreground">{t('budget:empty.expenses')}</p>
+                            </div>
+                        ) : (
+                            <div className="space-y-2">
+                                {expenses.map((entry) => (
+                                    <EntryRow
+                                        key={entry.id}
+                                        entry={entry}
+                                        currency={currency}
+                                        canEdit={canEdit}
+                                        account={accountName(entry.account_id)}
+                                        onEdit={openEditEntry}
+                                        onDelete={handleDeleteEntry}
+                                    />
+                                ))}
+                            </div>
+                        )}
+                    </section>
+                );
+
+                const incomeNode = (
+                    <section>
+                        <div className="flex items-center justify-between mb-2 mt-4">
+                            <div className="flex items-center gap-2">
+                                <TrendingUp className="w-4 h-4 text-success" />
+                                <h2 className="font-semibold text-base">{t('budget:sections.income')}</h2>
+                                {incomes.length > 0 && (
+                                    <span className="text-xs bg-success/10 text-success px-2 py-0.5 rounded-full font-medium">
+                                        +{formatCurrency(incomes.reduce((s, e) => s + e.amount, 0), currency)}
+                                    </span>
+                                )}
+                            </div>
+                        </div>
+
+                        {incomes.length === 0 ? (
+                            <div className="rounded-card border border-dashed border-border p-5 text-center">
+                                <p className="text-sm text-muted-foreground">{t('budget:empty.income')}</p>
+                            </div>
+                        ) : (
+                            <div className="space-y-2">
+                                {incomes.map((entry) => (
+                                    <EntryRow
+                                        key={entry.id}
+                                        entry={entry}
+                                        currency={currency}
+                                        canEdit={canEdit}
+                                        account={accountName(entry.account_id)}
+                                        onEdit={openEditEntry}
+                                        onDelete={handleDeleteEntry}
+                                    />
+                                ))}
+                            </div>
+                        )}
+                    </section>
+                );
+
+                const classicPanels: WorkspacePanelDef[] = [
+                    { id: 'balance', title: t('budget:balance.current'), defaultW: 6, minW: 4, content: balanceNode },
+                ];
+                if (hasAccountsPanel) {
+                    classicPanels.push({
+                        id: 'accounts',
+                        title: t('budget:accounts.title', { defaultValue: t('budget:accounts.fields.account') }),
+                        defaultW: 6,
+                        minW: 4,
+                        content: accountsNode,
+                    });
+                }
+                if (forecastNode) {
+                    classicPanels.push({
+                        id: 'forecast',
+                        title: t('budget:forecast.title'),
+                        defaultW: 6,
+                        minW: 4,
+                        content: forecastNode,
+                    });
+                }
+                classicPanels.push(
+                    { id: 'recurring', title: t('budget:sections.recurring'), defaultW: 6, minW: 4, content: recurringNode },
+                    { id: 'expenses', title: t('budget:sections.expenses'), defaultW: 6, minW: 4, content: expensesNode },
+                    { id: 'income', title: t('budget:sections.income'), defaultW: 6, minW: 4, content: incomeNode },
+                );
+
+                return (
+                    <div className="px-4 pt-4 space-y-3">
+                        {/* Bannière lecture seule (enfant) */}
+                        {!canEdit && (
+                            <div className="rounded-card bg-warning/10 border border-warning/30 p-3 flex items-center gap-2">
+                                <Lock className="w-4 h-4 text-warning flex-shrink-0" />
+                                <p className="text-sm text-warning">
+                                    {t('budget:readOnly')}
+                                </p>
+                            </div>
+                        )}
+
+                        {/* Alertes de plafond */}
+                        {limitAlerts.length > 0 && (
+                            <div className="rounded-card bg-danger/10 border border-danger/20 p-3 space-y-1.5">
+                                <div className="flex items-center gap-2">
+                                    <AlertTriangle className="w-4 h-4 text-danger flex-shrink-0" />
+                                    <p className="text-sm font-medium text-danger">{t('budget:alerts.title')}</p>
                                 </div>
-                            ))}
-                        </div>
-                    )}
-                </section>
+                                {limitAlerts.map((l) => (
+                                    <p key={l.id} className="text-xs text-danger/80 pl-6">
+                                        {categoryLabel(l.category)} : {formatCurrency(l.spent, currency)} / {formatCurrency(l.monthly_limit, currency)}
+                                        {l.spent >= l.monthly_limit ? t('budget:alerts.over') : t('budget:alerts.warn')}
+                                    </p>
+                                ))}
+                            </div>
+                        )}
 
-                {/* Dépenses ponctuelles */}
-                <section>
-                    <div className="flex items-center justify-between mb-2 mt-4">
-                        <div className="flex items-center gap-2">
-                            <TrendingDown className="w-4 h-4 text-danger" />
-                            <h2 className="font-semibold text-base">{t('budget:sections.expenses')}</h2>
-                            {expenses.length > 0 && (
-                                <span className="text-xs bg-danger/10 text-danger px-2 py-0.5 rounded-full font-medium">
-                                    -{formatCurrency(expenses.reduce((s, e) => s + e.amount, 0), currency)}
-                                </span>
+                        <WorkspaceBoard
+                            pageId="budget"
+                            panels={classicPanels}
+                            renderStandard={() => (
+                                <div className="[&>*]:mb-3 [&>*]:break-inside-avoid xl:columns-2 xl:gap-6">
+                                    {balanceNode}
+                                    {accountsNode}
+                                    {forecastNode}
+                                    {recurringNode}
+                                    {expensesNode}
+                                    {incomeNode}
+                                </div>
                             )}
-                        </div>
+                        />
                     </div>
-
-                    {expenses.length === 0 ? (
-                        <div className="rounded-card border border-dashed border-border p-5 text-center">
-                            <p className="text-sm text-muted-foreground">{t('budget:empty.expenses')}</p>
-                        </div>
-                    ) : (
-                        <div className="space-y-2">
-                            {expenses.map((entry) => (
-                                <EntryRow
-                                    key={entry.id}
-                                    entry={entry}
-                                    currency={currency}
-                                    canEdit={canEdit}
-                                    account={accountName(entry.account_id)}
-                                    onEdit={openEditEntry}
-                                    onDelete={handleDeleteEntry}
-                                />
-                            ))}
-                        </div>
-                    )}
-                </section>
-
-                {/* Revenus */}
-                <section>
-                    <div className="flex items-center justify-between mb-2 mt-4">
-                        <div className="flex items-center gap-2">
-                            <TrendingUp className="w-4 h-4 text-success" />
-                            <h2 className="font-semibold text-base">{t('budget:sections.income')}</h2>
-                            {incomes.length > 0 && (
-                                <span className="text-xs bg-success/10 text-success px-2 py-0.5 rounded-full font-medium">
-                                    +{formatCurrency(incomes.reduce((s, e) => s + e.amount, 0), currency)}
-                                </span>
-                            )}
-                        </div>
-                    </div>
-
-                    {incomes.length === 0 ? (
-                        <div className="rounded-card border border-dashed border-border p-5 text-center">
-                            <p className="text-sm text-muted-foreground">{t('budget:empty.income')}</p>
-                        </div>
-                    ) : (
-                        <div className="space-y-2">
-                            {incomes.map((entry) => (
-                                <EntryRow
-                                    key={entry.id}
-                                    entry={entry}
-                                    currency={currency}
-                                    canEdit={canEdit}
-                                    account={accountName(entry.account_id)}
-                                    onEdit={openEditEntry}
-                                    onDelete={handleDeleteEntry}
-                                />
-                            ))}
-                        </div>
-                    )}
-                </section>
-
-            </div>
+                );
+            })()}
 
             {/* Unified Budget entry sheet */}
             <Sheet

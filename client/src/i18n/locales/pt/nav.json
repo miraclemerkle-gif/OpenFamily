@@ -43,7 +43,9 @@
     "profile": "Perfil",
     "toggleTheme": "Alternar tema",
     "logout": "Sair da conta",
-    "openMenu": "Abrir menu"
+    "openMenu": "Abrir menu",
+    "editLayout": "Editar layout",
+    "doneLayout": "Concluir"
   },
   "offline": "Modo offline. Os dados exibidos vêm do cache local. As alterações serão salvas assim que a conexão retornar.",
   "pageTitleFallback": "Painel Principal",

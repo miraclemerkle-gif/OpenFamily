@@ -279,5 +279,91 @@
   "notifPrefs": {
     "title": "Benachrichtige mich, wenn",
     "taskAssigned": "Mir eine Aufgabe zugewiesen wird"
+  },
+  "workspace": {
+    "title": "Arbeitsbereich anpassen",
+    "subtitle": "Hintergründe, eigenes CSS und einrastende Panel-Layouts konfigurieren.",
+    "savedServer": "Für den gesamten Server gespeichert.",
+    "savedDevice": "Auf diesem Gerät gespeichert.",
+    "saveError": "Anpassung konnte nicht gespeichert werden.",
+    "saveDevice": "Auf diesem Gerät speichern",
+    "saveServer": "Für Server speichern",
+    "confirmReset": "Hintergrund, eigenes CSS und alle Panel-Layouts auf das Standard-Design zurücksetzen?",
+    "resetDone": "Arbeitsbereich auf Standard zurückgesetzt.",
+    "resetAll": "Alles zurücksetzen",
+    "layoutHint": "Zum Verschieben, Skalieren, Einklappen oder Ausblenden von Panels klicke oben auf „Layout bearbeiten“.",
+    "scope": {
+      "label": "Aktives Profil in diesem Browser",
+      "server": "Server folgen",
+      "device": "Nur dieses Gerät",
+      "serverHint": "Nutzt die Familieneinstellungen des Servers und aktualisiert sich live.",
+      "deviceHint": "Nutzt lokale Einstellungen nur in diesem Browser."
+    },
+    "bg": {
+      "title": "App-Hintergrund",
+      "modes": {
+        "none": "Standard",
+        "immich": "Immich",
+        "image": "Bild-URL",
+        "gradient": "Verlauf"
+      },
+      "immichNotConnected": "Verbinde Immich, um deine Fotobibliothek als Live-Hintergrund zu nutzen.",
+      "openIntegrations": "Integrationen öffnen",
+      "intervalLabel": "Foto wechseln alle",
+      "intervals": {
+        "30s": "30 s",
+        "1m": "1 Min.",
+        "2m": "2 Min.",
+        "5m": "5 Min.",
+        "15m": "15 Min.",
+        "manual": "Manuell"
+      },
+      "nextPhoto": "Nächstes Foto",
+      "imageUrlLabel": "Hintergrund-URL (https://)",
+      "imageUrlHint": "Muss mit https:// oder http:// beginnen. Gilt für alle Seiten.",
+      "gradients": {
+        "twilight": "Dämmerung",
+        "ocean": "Ozean",
+        "forest": "Wald",
+        "sunset": "Sonnenuntergang",
+        "warmPaper": "Warmes Papier",
+        "aurora": "Polarlicht"
+      },
+      "customGradientLabel": "Eigener CSS-Verlauf",
+      "dimLabel": "Hintergrund abdunkeln",
+      "blurLabel": "Hintergrund-Unschärfe",
+      "cardOpacityLabel": "Panel-Deckkraft",
+      "cardBlurLabel": "Glas-Unschärfe",
+      "disableOnMobile": "Hintergrund auf kleinen Smartphone-Bildschirmen deaktivieren"
+    },
+    "css": {
+      "title": "Eigenes CSS",
+      "subtitle": "Eigene CSS-Regeln im Homarr-Stil für Farben, Karten, Abstände oder Schriftarten hinzufügen.",
+      "safeModeActive": "Eigenes CSS ist vorübergehend durch ?nocss=1 in der URL deaktiviert.",
+      "placeholder": "/* Beispiel:\n.card-nexus {\n  border-radius: 20px;\n}\n*/",
+      "referenceTitle": "CSS-Variablen & Selektoren",
+      "tokensList": "Wichtige Variablen: --primary, --bg, --surface-1, --surface-2, --border, --radius-card. Selektoren: .card-nexus, .surface-panel, [data-workspace-header], [data-workspace-surface], [data-panel-id=\"...\"].",
+      "snippets": {
+        "glassCards": "+ Glaskarten",
+        "compactHeader": "+ Kompakte Kopfzeile",
+        "customAccent": "+ Eigene Akzentfarbe"
+      },
+      "safetyNote": "Bis zu 50 KB. @import und Skriptausdrücke werden entfernt. Mit ?nocss=1 in der URL lässt sich CSS jederzeit umgehen.",
+      "clear": "Leeren"
+    },
+    "board": {
+      "editingTitle": "Seitenlayout bearbeiten",
+      "editingHint": "Kopfzeilen ziehen, um Panels im 12-Spalten-Raster auszurichten, unten rechts skalieren (Doppelklick für automatische Höhe) oder Panels einklappen/ausblenden.",
+      "reset": "Seite zurücksetzen",
+      "done": "Fertig",
+      "hiddenLabel": "Ausgeblendete Panels:",
+      "dragToMove": "Ziehen zum Verschieben",
+      "dragToResize": "Ziehen zum Skalieren (Doppelklick für automatische Höhe)",
+      "narrower": "Schmaler",
+      "wider": "Breiter",
+      "collapse": "Panel einklappen",
+      "expand": "Panel aufklappen",
+      "hide": "Panel ausblenden"
+    }
   }
 }

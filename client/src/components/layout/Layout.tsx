@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
+import { useWorkspaceCustomization } from '../../contexts/WorkspaceCustomizationContext';
 import {
     Home,
     ShoppingCart,
@@ -22,6 +23,8 @@ import {
     WifiOff,
     MessageSquare,
     MonitorPlay,
+    LayoutGrid,
+    Check,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { Button } from '../ui/Button';
@@ -29,6 +32,7 @@ import { NotificationBell } from '../ui/NotificationBell';
 import { DemoBanner } from '../app/DemoBanner';
 import { MagicInputButton } from '../app/MagicInput';
 import WelcomeSetup from '../app/WelcomeSetup';
+import AppBackground from '../app/AppBackground';
 import { NAVIGATION, MOBILE_TABS, MORE_TAB, isOnMobileTab, isRouteActive } from './navigation';
 
 interface LayoutProps {
@@ -52,6 +56,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
     const { t } = useTranslation('nav');
     const { user, logout, isModuleEnabled } = useAuth();
     const { setTheme, actualTheme, navStyle } = useTheme();
+    const { hasActiveBackground, activeBoardPageId, editMode, setEditMode } = useWorkspaceCustomization();
     // The bar of everyday sections on every width, and no menu down the side.
     // On a wide screen it sits where the person chose: bottom, left or right.
     // On a phone it is always at the bottom.
@@ -95,7 +100,8 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
     };
 
     return (
-        <div className="min-h-screen bg-background font-sans text-foreground">
+        <div className={cn('relative min-h-screen font-sans text-foreground', hasActiveBackground ? 'bg-transparent' : 'bg-background')}>
+            <AppBackground />
             {(sidebarOpen || quickActionsOpen) && (
                 <div
                     className="fixed inset-0 z-40 bg-black/30 backdrop-blur-sm lg:hidden"
@@ -104,6 +110,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
             )}
 
             <aside
+                data-workspace-surface=""
                 className={cn(
                     'fixed left-0 top-0 z-50 h-full w-72 border-r border-border bg-card shadow-surface',
                     'transform transition-transform duration-base ease-soft',
@@ -238,9 +245,9 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
                 </div>
             </nav>
 
-            <div className={cn(!dock && 'md:pl-20 lg:pl-72', dock && dockSide === 'left' && 'md:pl-28', dock && dockSide === 'right' && 'md:pr-28')}>
+            <div className={cn('relative z-10', !dock && 'md:pl-20 lg:pl-72', dock && dockSide === 'left' && 'md:pl-28', dock && dockSide === 'right' && 'md:pr-28')}>
                 <DemoBanner />
-                <header className="sticky top-0 z-30 border-b border-border bg-background/90 backdrop-blur-md">
+                <header data-workspace-header="" className="sticky top-0 z-30 border-b border-border bg-background/90 backdrop-blur-md">
                     {/* The page takes the width of the screen up to a limit past
                         which lines get too long to read: nothing is gained by
                         leaving half of a wide screen empty. */}
@@ -265,6 +272,24 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
                         </div>
 
                         <div className="flex items-center gap-2">
+                            {activeBoardPageId && (
+                                <button
+                                    type="button"
+                                    onClick={() => setEditMode(!editMode)}
+                                    aria-pressed={editMode}
+                                    aria-label={editMode ? t('user.doneLayout') : t('user.editLayout')}
+                                    title={editMode ? t('user.doneLayout') : t('user.editLayout')}
+                                    className={cn(
+                                        'btn-nexus hidden h-10 shrink-0 items-center justify-center gap-1.5 rounded-input px-3 text-caption md:inline-flex',
+                                        editMode ? 'btn-primary' : 'btn-secondary'
+                                    )}
+                                >
+                                    {editMode ? <Check className="h-4 w-4" /> : <LayoutGrid className="h-4 w-4" />}
+                                    <span className="hidden lg:inline">
+                                        {editMode ? t('user.doneLayout') : t('user.editLayout')}
+                                    </span>
+                                </button>
+                            )}
                             <MagicInputButton />
                             {/* One tap to the wall display, from any page */}
                             {isModuleEnabled('kiosk') && (

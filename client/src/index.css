@@ -211,3 +211,18 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* When an app-wide photo or gradient background is active (Settings → Appearance),
+   cards and navigation surfaces become translucent frosted glass using the user's
+   chosen opacity and blur. Disabled completely when background mode is 'none'. */
+:root[data-custom-bg='true'] .card-nexus,
+:root[data-custom-bg='true'] .surface-panel,
+:root[data-custom-bg='true'] [data-workspace-surface] {
+  background-color: rgb(var(--card) / var(--of-card-alpha, 0.86));
+  backdrop-filter: blur(var(--of-card-blur, 12px));
+  -webkit-backdrop-filter: blur(var(--of-card-blur, 12px));
+}
+
+:root[data-custom-bg='true'] [data-workspace-header] {
+  background-color: rgb(var(--background) / calc(var(--of-card-alpha, 0.86) * 0.92));
+}

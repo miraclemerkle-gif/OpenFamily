@@ -43,7 +43,9 @@
     "profile": "Profil",
     "toggleTheme": "Changer le thème",
     "logout": "Se déconnecter",
-    "openMenu": "Ouvrir le menu"
+    "openMenu": "Ouvrir le menu",
+    "editLayout": "Modifier la disposition",
+    "doneLayout": "Terminer"
   },
   "offline": "Mode hors ligne. Les données affichées proviennent du cache. Les modifications seront possibles au retour de la connexion.",
   "pageTitleFallback": "Tableau de bord",

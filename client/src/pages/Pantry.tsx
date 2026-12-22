@@ -8,6 +8,7 @@ import HomeboxSearch from '../components/app/HomeboxSearch';
 import { useWebSocketUpdates } from '../hooks/useWebSocketUpdates';
 import { api, ApiError } from '../lib/api';
 import { dateLocale, datePattern } from '../i18n/format';
+import WorkspaceBoard, { type WorkspacePanelDef } from '../components/app/WorkspaceBoard';
 
 // The pantry: what the family has at home, where it is kept, and until when it
 // is good. What must be eaten first comes first.
@@ -293,137 +294,162 @@ const Pantry: React.FC = () => {
                 </div>
             )}
 
-            {/* On a wide screen: the form on the left, what is at home on the right. */}
-            <div className="flex flex-col gap-6 xl:grid xl:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] xl:items-start">
-            <Card>
-                <CardHeader>
-                    <CardTitle>{t('pantry:add.title')}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <form onSubmit={add} className="grid grid-cols-2 items-end gap-3 md:grid-cols-12 md:gap-4 xl:grid-cols-2 xl:gap-3">
-                        <div className="col-span-2 md:col-span-12 xl:col-span-2">
-                            <div className="flex items-end gap-2">
-                                <div className="min-w-0 flex-1">
-                                    <Input
-                                        id="pantry-barcode"
-                                        label={t('pantry:barcode.label')}
-                                        value={form.barcode}
-                                        onChange={(e) => setForm({ ...form, barcode: e.target.value.replace(/\D/g, '').slice(0, 20) })}
-                                        onKeyDown={(e) => {
-                                            // A handheld scanner types the digits, then Enter.
-                                            if (e.key === 'Enter' && form.barcode && !form.name.trim()) {
-                                                e.preventDefault();
-                                                void lookup(form.barcode);
-                                            }
-                                        }}
-                                        inputMode="numeric"
-                                        placeholder={t('pantry:barcode.placeholder')}
-                                    />
+            {(() => {
+                const addCard = (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>{t('pantry:add.title')}</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <form onSubmit={add} className="grid grid-cols-2 items-end gap-3 md:grid-cols-12 md:gap-4 xl:grid-cols-2 xl:gap-3">
+                                <div className="col-span-2 md:col-span-12 xl:col-span-2">
+                                    <div className="flex items-end gap-2">
+                                        <div className="min-w-0 flex-1">
+                                            <Input
+                                                id="pantry-barcode"
+                                                label={t('pantry:barcode.label')}
+                                                value={form.barcode}
+                                                onChange={(e) => setForm({ ...form, barcode: e.target.value.replace(/\D/g, '').slice(0, 20) })}
+                                                onKeyDown={(e) => {
+                                                    // A handheld scanner types the digits, then Enter.
+                                                    if (e.key === 'Enter' && form.barcode && !form.name.trim()) {
+                                                        e.preventDefault();
+                                                        void lookup(form.barcode);
+                                                    }
+                                                }}
+                                                inputMode="numeric"
+                                                placeholder={t('pantry:barcode.placeholder')}
+                                            />
+                                        </div>
+                                        <Button type="button" variant="secondary" disabled={looking || !form.barcode} onClick={() => { void lookup(form.barcode); }}>
+                                            <Search className="h-4 w-4 sm:mr-1" />
+                                            <span className="hidden sm:inline">{t('pantry:barcode.find')}</span>
+                                            <span className="sr-only sm:hidden">{t('pantry:barcode.find')}</span>
+                                        </Button>
+                                        {scanner && (
+                                            <Button type="button" variant="secondary" onClick={() => setScanning(true)}>
+                                                <ScanBarcode className="h-4 w-4 sm:mr-1" />
+                                                <span className="hidden sm:inline">{t('pantry:scan.button')}</span>
+                                                <span className="sr-only sm:hidden">{t('pantry:scan.button')}</span>
+                                            </Button>
+                                        )}
+                                    </div>
+                                    {hint && <p className="mt-1.5 text-micro text-muted-foreground" role="status">{hint}</p>}
                                 </div>
-                                <Button type="button" variant="secondary" disabled={looking || !form.barcode} onClick={() => { void lookup(form.barcode); }}>
-                                    <Search className="h-4 w-4 sm:mr-1" />
-                                    <span className="hidden sm:inline">{t('pantry:barcode.find')}</span>
-                                    <span className="sr-only sm:hidden">{t('pantry:barcode.find')}</span>
-                                </Button>
-                                {scanner && (
-                                    <Button type="button" variant="secondary" onClick={() => setScanning(true)}>
-                                        <ScanBarcode className="h-4 w-4 sm:mr-1" />
-                                        <span className="hidden sm:inline">{t('pantry:scan.button')}</span>
-                                        <span className="sr-only sm:hidden">{t('pantry:scan.button')}</span>
+
+                                {fields(form, setForm, 'pantry-add', true)}
+
+                                <div className="col-span-2 flex justify-end md:col-span-12 xl:col-span-2">
+                                    <Button type="submit" disabled={saving || !form.name.trim()}>
+                                        <Plus className="mr-1 h-4 w-4" />
+                                        {t('common:actions.add')}
                                     </Button>
-                                )}
-                            </div>
-                            {hint && <p className="mt-1.5 text-micro text-muted-foreground" role="status">{hint}</p>}
-                        </div>
-
-                        {fields(form, setForm, 'pantry-add', true)}
-
-                        <div className="col-span-2 flex justify-end md:col-span-12 xl:col-span-2">
-                            <Button type="submit" disabled={saving || !form.name.trim()}>
-                                <Plus className="mr-1 h-4 w-4" />
-                                {t('common:actions.add')}
-                            </Button>
-                        </div>
-                    </form>
-                </CardContent>
-            </Card>
-
-            <div className="space-y-6">
-            {!loading && items.length === 0 && (
-                <p className="rounded-card border border-dashed border-border px-4 py-10 text-center text-body text-muted-foreground">
-                    {t('pantry:empty')}
-                </p>
-            )}
-
-            {LOCATIONS.map((location) => {
-                const here = items.filter((item) => item.location === location);
-                if (here.length === 0) return null;
-                const LocationIcon = LOCATION_ICONS[location];
-                return (
-                    <section key={location} aria-label={t(`pantry:locations.${location}`)} className="space-y-2">
-                        <h2 className="flex items-center gap-2 text-h3 text-foreground">
-                            <LocationIcon className="h-5 w-5 text-muted-foreground" />
-                            {t(`pantry:locations.${location}`)}
-                            <span className="text-body-sm font-normal text-muted-foreground">{here.length}</span>
-                        </h2>
-                        <ul className="space-y-2">
-                            {here.map((item) => {
-                                const expiry = expiryLabel(item);
-                                return (
-                                    <li key={item.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-card border border-border bg-card px-3 py-2.5">
-                                        <div className="min-w-0 flex-1 basis-40">
-                                            <p className="break-words text-body font-medium text-foreground">{item.name}</p>
-                                            <div className="mt-1 flex flex-wrap items-center gap-2">
-                                                {expiry && (
-                                                    <span className={`rounded-full px-2 py-0.5 text-micro font-medium ${expiry.tone}`}>{expiry.text}</span>
-                                                )}
-                                                {item.barcode && <span className="text-micro text-muted-foreground">{item.barcode}</span>}
-                                            </div>
-                                        </div>
-                                        <div className="flex items-center gap-1">
-                                            <Button type="button" variant="ghost" size="sm" aria-label={t('pantry:actions.less')} disabled={item.quantity === null || Number(item.quantity) <= 0} onClick={() => { void changeQuantity(item, -1); }}>
-                                                <Minus className="h-4 w-4" />
-                                            </Button>
-                                            <span className="min-w-[3.5rem] text-center text-body-sm text-foreground">
-                                                {item.quantity === null ? '·' : `${Number(item.quantity)}${item.unit ? ` ${item.unit}` : ''}`}
-                                            </span>
-                                            <Button type="button" variant="ghost" size="sm" aria-label={t('pantry:actions.more')} onClick={() => { void changeQuantity(item, 1); }}>
-                                                <Plus className="h-4 w-4" />
-                                            </Button>
-                                        </div>
-                                        <div className="flex items-center gap-1">
-                                            <Button type="button" variant="ghost" size="sm" aria-label={t('pantry:toShopping.button')} title={t('pantry:toShopping.button')} onClick={() => { void toShopping(item); }}>
-                                                <ShoppingCart className="h-4 w-4" />
-                                            </Button>
-                                            <Button type="button" variant="ghost" size="sm" aria-label={t('common:actions.edit')} onClick={() => { setEditing(item); setEditForm(formOf(item)); }}>
-                                                <Edit2 className="h-4 w-4" />
-                                            </Button>
-                                            <Button type="button" variant="ghost" size="sm" aria-label={t('common:actions.delete')} onClick={() => { void remove(item); }}>
-                                                <Trash2 className="h-4 w-4 text-red-500" />
-                                            </Button>
-                                        </div>
-                                    </li>
-                                );
-                            })}
-                        </ul>
-                    </section>
+                                </div>
+                            </form>
+                        </CardContent>
+                    </Card>
                 );
-            })}
 
-            </div>
-            </div>
+                const inventoryPanel = (
+                    <div className="space-y-6">
+                        {!loading && items.length === 0 && (
+                            <p className="rounded-card border border-dashed border-border px-4 py-10 text-center text-body text-muted-foreground">
+                                {t('pantry:empty')}
+                            </p>
+                        )}
 
-            {homebox && (
-                <Card>
-                    <CardHeader>
-                        <CardTitle>{t('integrations:homeboxSearch.pantryTitle')}</CardTitle>
-                        <p className="text-caption text-muted-foreground">{t('integrations:homeboxSearch.pantryHint')}</p>
-                    </CardHeader>
-                    <CardContent>
-                        <HomeboxSearch id="pantry-homebox" />
-                    </CardContent>
-                </Card>
-            )}
+                        {LOCATIONS.map((location) => {
+                            const here = items.filter((item) => item.location === location);
+                            if (here.length === 0) return null;
+                            const LocationIcon = LOCATION_ICONS[location];
+                            return (
+                                <section key={location} aria-label={t(`pantry:locations.${location}`)} className="space-y-2">
+                                    <h2 className="flex items-center gap-2 text-h3 text-foreground">
+                                        <LocationIcon className="h-5 w-5 text-muted-foreground" />
+                                        {t(`pantry:locations.${location}`)}
+                                        <span className="text-body-sm font-normal text-muted-foreground">{here.length}</span>
+                                    </h2>
+                                    <ul className="space-y-2">
+                                        {here.map((item) => {
+                                            const expiry = expiryLabel(item);
+                                            return (
+                                                <li key={item.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-card border border-border bg-card px-3 py-2.5">
+                                                    <div className="min-w-0 flex-1 basis-40">
+                                                        <p className="break-words text-body font-medium text-foreground">{item.name}</p>
+                                                        <div className="mt-1 flex flex-wrap items-center gap-2">
+                                                            {expiry && (
+                                                                <span className={`rounded-full px-2 py-0.5 text-micro font-medium ${expiry.tone}`}>{expiry.text}</span>
+                                                            )}
+                                                            {item.barcode && <span className="text-micro text-muted-foreground">{item.barcode}</span>}
+                                                        </div>
+                                                    </div>
+                                                    <div className="flex items-center gap-1">
+                                                        <Button type="button" variant="ghost" size="sm" aria-label={t('pantry:actions.less')} disabled={item.quantity === null || Number(item.quantity) <= 0} onClick={() => { void changeQuantity(item, -1); }}>
+                                                            <Minus className="h-4 w-4" />
+                                                        </Button>
+                                                        <span className="min-w-[3.5rem] text-center text-body-sm text-foreground">
+                                                            {item.quantity === null ? '·' : `${Number(item.quantity)}${item.unit ? ` ${item.unit}` : ''}`}
+                                                        </span>
+                                                        <Button type="button" variant="ghost" size="sm" aria-label={t('pantry:actions.more')} onClick={() => { void changeQuantity(item, 1); }}>
+                                                            <Plus className="h-4 w-4" />
+                                                        </Button>
+                                                    </div>
+                                                    <div className="flex items-center gap-1">
+                                                        <Button type="button" variant="ghost" size="sm" aria-label={t('pantry:toShopping.button')} title={t('pantry:toShopping.button')} onClick={() => { void toShopping(item); }}>
+                                                            <ShoppingCart className="h-4 w-4" />
+                                                        </Button>
+                                                        <Button type="button" variant="ghost" size="sm" aria-label={t('common:actions.edit')} onClick={() => { setEditing(item); setEditForm(formOf(item)); }}>
+                                                            <Edit2 className="h-4 w-4" />
+                                                        </Button>
+                                                        <Button type="button" variant="ghost" size="sm" aria-label={t('common:actions.delete')} onClick={() => { void remove(item); }}>
+                                                            <Trash2 className="h-4 w-4 text-red-500" />
+                                                        </Button>
+                                                    </div>
+                                                </li>
+                                            );
+                                        })}
+                                    </ul>
+                                </section>
+                            );
+                        })}
+                    </div>
+                );
+
+                const homeboxPanel = homebox ? (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>{t('integrations:homeboxSearch.pantryTitle')}</CardTitle>
+                            <p className="text-caption text-muted-foreground">{t('integrations:homeboxSearch.pantryHint')}</p>
+                        </CardHeader>
+                        <CardContent>
+                            <HomeboxSearch id="pantry-homebox" />
+                        </CardContent>
+                    </Card>
+                ) : null;
+
+                const pantryPanels: WorkspacePanelDef[] = [
+                    { id: 'add', title: t('pantry:add.title'), defaultW: 5, minW: 4, content: addCard },
+                    { id: 'inventory', title: t('pantry:header.title'), defaultW: 7, minW: 4, content: inventoryPanel },
+                    ...(homeboxPanel ? [{ id: 'homebox', title: t('integrations:homeboxSearch.pantryTitle'), defaultW: 12, minW: 4, content: homeboxPanel }] : []),
+                ];
+
+                return (
+                    <WorkspaceBoard
+                        pageId="pantry"
+                        panels={pantryPanels}
+                        renderStandard={() => (
+                            <div className="space-y-6">
+                                {/* On a wide screen: the form on the left, what is at home on the right. */}
+                                <div className="flex flex-col gap-6 xl:grid xl:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] xl:items-start">
+                                    {addCard}
+                                    {inventoryPanel}
+                                </div>
+                                {homeboxPanel}
+                            </div>
+                        )}
+                    />
+                );
+            })()}
 
             <Dialog
                 open={Boolean(editing)}

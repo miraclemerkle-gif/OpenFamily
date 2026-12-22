@@ -43,7 +43,9 @@
     "profile": "Profile",
     "toggleTheme": "Toggle theme",
     "logout": "Log out",
-    "openMenu": "Open menu"
+    "openMenu": "Open menu",
+    "editLayout": "Edit layout",
+    "doneLayout": "Done"
   },
   "offline": "Offline mode. The data shown comes from the cache. Changes will be possible again once the connection is back.",
   "pageTitleFallback": "Dashboard",

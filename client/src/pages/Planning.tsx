@@ -23,6 +23,7 @@ import { useTranslation } from 'react-i18next';
 import { dateLocale, formatTime, offsetForIsoWeekday, orderIsoWeekdays, weekStartsOn, datePattern } from '../i18n/format';
 import { api } from '../lib/api';
 import { useWebSocketUpdates } from '../hooks/useWebSocketUpdates';
+import WorkspaceBoard from '../components/app/WorkspaceBoard';
 import { Button, Card, CardContent, CardHeader, CardTitle, Dialog, Input, Select, Textarea } from '../components/ui';
 
 interface FamilyMember {
@@ -636,245 +637,267 @@ const Planning: React.FC = () => {
                 </Button>
             </div>
 
-            <Card>
-                {/* The week on one side, the two filters on the other; when both
-                    do not fit on a line, the filters go below at full width. */}
-                <CardContent className="flex flex-wrap items-end justify-between gap-4 p-4">
-                    <div className="flex flex-wrap items-center gap-2">
-                        <Button variant="secondary" size="sm" onClick={() => setWeekAnchor(subWeeks(weekAnchor, 1))}>
-                            <ChevronLeft className="h-4 w-4" />
-                        </Button>
-                        <Button variant="secondary" size="sm" onClick={() => setWeekAnchor(new Date())}>
-                            {t('planning:thisWeek')}
-                        </Button>
-                        <Button variant="secondary" size="sm" onClick={() => setWeekAnchor(addWeeks(weekAnchor, 1))}>
-                            <ChevronRight className="h-4 w-4" />
-                        </Button>
-                        <span className="ml-2 whitespace-nowrap text-caption text-muted-foreground">
-                            {format(weekStart, datePattern('dd MMM'), { locale: dateLocale() })} - {format(addDays(weekStart, 6), datePattern('dd MMM yyyy'), { locale: dateLocale() })}
-                        </span>
-                    </div>
+            {(() => {
+                const filtersCard = (
+                    <Card>
+                        {/* The week on one side, the two filters on the other; when both
+                            do not fit on a line, the filters go below at full width. */}
+                        <CardContent className="flex flex-wrap items-end justify-between gap-4 p-4">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <Button variant="secondary" size="sm" onClick={() => setWeekAnchor(subWeeks(weekAnchor, 1))}>
+                                    <ChevronLeft className="h-4 w-4" />
+                                </Button>
+                                <Button variant="secondary" size="sm" onClick={() => setWeekAnchor(new Date())}>
+                                    {t('planning:thisWeek')}
+                                </Button>
+                                <Button variant="secondary" size="sm" onClick={() => setWeekAnchor(addWeeks(weekAnchor, 1))}>
+                                    <ChevronRight className="h-4 w-4" />
+                                </Button>
+                                <span className="ml-2 whitespace-nowrap text-caption text-muted-foreground">
+                                    {format(weekStart, datePattern('dd MMM'), { locale: dateLocale() })} - {format(addDays(weekStart, 6), datePattern('dd MMM yyyy'), { locale: dateLocale() })}
+                                </span>
+                            </div>
 
-                    <div className="grid w-full grid-cols-1 gap-3 sm:w-auto sm:min-w-[24rem] sm:flex-1 sm:grid-cols-2 lg:max-w-lg">
-                        <Select
-                            value={selectedMemberId}
-                            onValueChange={setSelectedMemberId}
-                            options={[
-                                { value: '', label: t('planning:allMembers') },
-                                ...familyMembers.map((member) => ({
-                                    value: member.id,
-                                    label: member.name,
-                                })),
-                            ]}
-                        />
-                        <Select
-                            value={selectedType}
-                            onValueChange={setSelectedType}
-                            options={[
-                                { value: 'all', label: t('planning:allTypes') },
-                                ...TYPE_OPTIONS,
-                            ]}
-                        />
-                    </div>
-                </CardContent>
-            </Card>
+                            <div className="grid w-full grid-cols-1 gap-3 sm:w-auto sm:min-w-[24rem] sm:flex-1 sm:grid-cols-2 lg:max-w-lg">
+                                <Select
+                                    value={selectedMemberId}
+                                    onValueChange={setSelectedMemberId}
+                                    options={[
+                                        { value: '', label: t('planning:allMembers') },
+                                        ...familyMembers.map((member) => ({
+                                            value: member.id,
+                                            label: member.name,
+                                        })),
+                                    ]}
+                                />
+                                <Select
+                                    value={selectedType}
+                                    onValueChange={setSelectedType}
+                                    options={[
+                                        { value: 'all', label: t('planning:allTypes') },
+                                        ...TYPE_OPTIONS,
+                                    ]}
+                                />
+                            </div>
+                        </CardContent>
+                    </Card>
+                );
 
-            {/* As many days side by side as the page has room for, each at
-                least wide enough for a time, a title and its buttons: seven on a
-                wide screen, and the week wraps below that instead of squeezing
-                its cards until their text is cut. */}
-            <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr))' }}>
-                {orderedDays.map((day, index) => {
-                    const dateForHeader = addDays(weekStart, index);
-                    const dayEntries = visibleEntries.filter((entry) => entry.day_of_week === day.value);
-                    // The concrete date this column stands for, used to tell a
-                    // skipped occurrence from the series it belongs to.
-                    const dayIso = format(dateForHeader, 'yyyy-MM-dd');
-                    // Against every entry of the day, filtered out or not.
-                    const overlaps = overlapsOfDay(entries.filter((entry) => entry.day_of_week === day.value), dayIso);
-                    const dayAppointments = appointmentsByDay.get(day.value) || [];
-                    return (
-                        <Card key={day.value} hover={false} className="sm:min-h-[220px]">
-                            <CardHeader className="pb-2">
-                                <div className="flex items-start justify-between gap-2">
-                                    <div>
-                                        <CardTitle className="text-caption">{day.label}</CardTitle>
-                                        <p className="text-micro text-muted-foreground">
-                                            {format(dateForHeader, datePattern('dd/MM'), { locale: dateLocale() })}
-                                        </p>
-                                    </div>
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => handleAddForDay(day.value)}
-                                        className="h-8 px-2"
-                                    >
-                                        <Plus className="h-3.5 w-3.5" />
-                                    </Button>
-                                </div>
-                            </CardHeader>
-                            <CardContent className="space-y-2 pt-0">
-                                {dayEntries.length === 0 && dayAppointments.length === 0 ? (
-                                    <button
-                                        type="button"
-                                        onClick={() => handleAddForDay(day.value)}
-                                        className="w-full rounded-input border border-dashed border-border px-3 py-5 text-center text-micro text-muted-foreground hover:bg-surface-2"
-                                    >
-                                        {t('planning:add')}
-                                    </button>
-                                ) : (
-                                    dayEntries.map((entry) => {
-                                        const typeMeta = entryTypeBadge(entry.schedule_type);
-                                        const TypeIcon = typeMeta.icon;
-                                        // A weekly entry can be called off for this date alone. A one-off
-                                        // has nothing to subtract from, so it is deleted instead.
-                                        const isSeries = !entry.specific_date;
-                                        const skipped = (entry.excluded_dates || []).includes(dayIso);
-                                        const people = entry.participants?.length
-                                            ? entry.participants
-                                            : [{
-                                                id: entry.family_member_id,
-                                                name: entry.family_member_name,
-                                                color: entry.family_member_color,
-                                                role: entry.family_member_role,
-                                            }];
-                                        return (
-                                            <div
-                                                key={entry.id}
-                                                className={`overflow-hidden rounded-input border border-border bg-card shadow-surface ${skipped ? 'opacity-45' : ''}`}
-                                                style={{ borderLeftColor: entry.family_member_color, borderLeftWidth: 3 }}
+                const weekGrid = (
+                    /* As many days side by side as the page has room for, each at
+                        least wide enough for a time, a title and its buttons: seven on a
+                        wide screen, and the week wraps below that instead of squeezing
+                        its cards until their text is cut. */
+                    <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr))' }}>
+                        {orderedDays.map((day, index) => {
+                            const dateForHeader = addDays(weekStart, index);
+                            const dayEntries = visibleEntries.filter((entry) => entry.day_of_week === day.value);
+                            // The concrete date this column stands for, used to tell a
+                            // skipped occurrence from the series it belongs to.
+                            const dayIso = format(dateForHeader, 'yyyy-MM-dd');
+                            // Against every entry of the day, filtered out or not.
+                            const overlaps = overlapsOfDay(entries.filter((entry) => entry.day_of_week === day.value), dayIso);
+                            const dayAppointments = appointmentsByDay.get(day.value) || [];
+                            return (
+                                <Card key={day.value} hover={false} className="sm:min-h-[220px]">
+                                    <CardHeader className="pb-2">
+                                        <div className="flex items-start justify-between gap-2">
+                                            <div>
+                                                <CardTitle className="text-caption">{day.label}</CardTitle>
+                                                <p className="text-micro text-muted-foreground">
+                                                    {format(dateForHeader, datePattern('dd/MM'), { locale: dateLocale() })}
+                                                </p>
+                                            </div>
+                                            <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                onClick={() => handleAddForDay(day.value)}
+                                                className="h-8 px-2"
                                             >
-                                                <div className="p-2.5">
-                                                    {/* Time */}
-                                                    <p className={`flex items-center gap-1 whitespace-nowrap text-micro font-semibold leading-tight text-foreground ${skipped ? 'line-through' : ''}`}>
-                                                        {entry.specific_date
-                                                            ? <Pin className="h-3 w-3 flex-shrink-0 text-amber-500" />
-                                                            : <Repeat className="h-3 w-3 flex-shrink-0 text-muted-foreground/60" />}
-                                                        {formatTime(entry.start_time)}
-                                                        <span className="text-muted-foreground">–</span>
-                                                        {formatTime(entry.end_time)}
-                                                        {entry.end_time < entry.start_time && (
-                                                            <span className="text-[10px] text-muted-foreground">{t('planning:nextDayShort')}</span>
-                                                        )}
-                                                    </p>
-                                                    {/* Title */}
-                                                    <p className={`mt-1 break-words text-caption font-medium leading-snug text-foreground ${skipped ? 'line-through' : ''}`}>
-                                                        {entry.title}
-                                                    </p>
-                                                    {(entry.repeat_weeks ?? 1) > 1 && (
-                                                        <p className="text-micro text-muted-foreground">
-                                                            {t('planning:everyWeeks', { count: entry.repeat_weeks })}
-                                                        </p>
-                                                    )}
-                                                    {!skipped && overlaps.has(entry.id) && (
-                                                        <p className="mt-1 flex items-start gap-1 break-words text-micro text-amber-700 dark:text-amber-400">
-                                                            <AlertTriangle className="mt-px h-3 w-3 flex-shrink-0" />
-                                                            {t('planning:overlapsWith', {
-                                                                titles: overlaps.get(entry.id)!.join(', '),
-                                                            })}
-                                                        </p>
-                                                    )}
-                                                    {/* Participants, then actions: 32px targets, usable with a finger */}
-                                                    {/* Who, in full; the buttons go under the names
-                                                        when a narrow column has no room for both. */}
-                                                    <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-1">
-                                                        <div className="flex min-w-0 items-center gap-1">
-                                                            <TypeIcon className="h-3 w-3 flex-shrink-0 text-muted-foreground" />
-                                                            <span className="flex flex-shrink-0 items-center -space-x-0.5">
-                                                                {people.map((person) => (
-                                                                    <span
-                                                                        key={person.id}
-                                                                        title={person.name}
-                                                                        className="h-2 w-2 rounded-full ring-1 ring-card"
-                                                                        style={{ backgroundColor: person.color }}
-                                                                    />
-                                                                ))}
-                                                            </span>
-                                                            <span className="text-micro text-muted-foreground">
-                                                                {people.length === 1
-                                                                    ? people[0].name
-                                                                    : `${people[0].name} +${people.length - 1}`}
-                                                            </span>
-                                                        </div>
-                                                        <div className="-mr-1 ml-auto flex flex-shrink-0 items-center">
-                                                            {isSeries && (
-                                                                <button
-                                                                    type="button"
-                                                                    title={skipped ? t('planning:occurrence.restore') : t('planning:occurrence.skip')}
-                                                                    aria-label={skipped ? t('planning:occurrence.restore') : t('planning:occurrence.skip')}
-                                                                    className="flex h-8 w-8 items-center justify-center rounded-input text-muted-foreground hover:bg-surface-2 hover:text-foreground"
-                                                                    onClick={() => toggleOccurrence(entry, dayIso, skipped)}
-                                                                >
-                                                                    {skipped
-                                                                        ? <RotateCcw className="h-3.5 w-3.5" />
-                                                                        : <CalendarOff className="h-3.5 w-3.5" />}
-                                                                </button>
+                                                <Plus className="h-3.5 w-3.5" />
+                                            </Button>
+                                        </div>
+                                    </CardHeader>
+                                    <CardContent className="space-y-2 pt-0">
+                                        {dayEntries.length === 0 && dayAppointments.length === 0 ? (
+                                            <button
+                                                type="button"
+                                                onClick={() => handleAddForDay(day.value)}
+                                                className="w-full rounded-input border border-dashed border-border px-3 py-5 text-center text-micro text-muted-foreground hover:bg-surface-2"
+                                            >
+                                                {t('planning:add')}
+                                            </button>
+                                        ) : (
+                                            dayEntries.map((entry) => {
+                                                const typeMeta = entryTypeBadge(entry.schedule_type);
+                                                const TypeIcon = typeMeta.icon;
+                                                // A weekly entry can be called off for this date alone. A one-off
+                                                // has nothing to subtract from, so it is deleted instead.
+                                                const isSeries = !entry.specific_date;
+                                                const skipped = (entry.excluded_dates || []).includes(dayIso);
+                                                const people = entry.participants?.length
+                                                    ? entry.participants
+                                                    : [{
+                                                        id: entry.family_member_id,
+                                                        name: entry.family_member_name,
+                                                        color: entry.family_member_color,
+                                                        role: entry.family_member_role,
+                                                    }];
+                                                return (
+                                                    <div
+                                                        key={entry.id}
+                                                        className={`overflow-hidden rounded-input border border-border bg-card shadow-surface ${skipped ? 'opacity-45' : ''}`}
+                                                        style={{ borderLeftColor: entry.family_member_color, borderLeftWidth: 3 }}
+                                                    >
+                                                        <div className="p-2.5">
+                                                            {/* Time */}
+                                                            <p className={`flex items-center gap-1 whitespace-nowrap text-micro font-semibold leading-tight text-foreground ${skipped ? 'line-through' : ''}`}>
+                                                                {entry.specific_date
+                                                                    ? <Pin className="h-3 w-3 flex-shrink-0 text-amber-500" />
+                                                                    : <Repeat className="h-3 w-3 flex-shrink-0 text-muted-foreground/60" />}
+                                                                {formatTime(entry.start_time)}
+                                                                <span className="text-muted-foreground">–</span>
+                                                                {formatTime(entry.end_time)}
+                                                                {entry.end_time < entry.start_time && (
+                                                                    <span className="text-[10px] text-muted-foreground">{t('planning:nextDayShort')}</span>
+                                                                )}
+                                                            </p>
+                                                            {/* Title */}
+                                                            <p className={`mt-1 break-words text-caption font-medium leading-snug text-foreground ${skipped ? 'line-through' : ''}`}>
+                                                                {entry.title}
+                                                            </p>
+                                                            {(entry.repeat_weeks ?? 1) > 1 && (
+                                                                <p className="text-micro text-muted-foreground">
+                                                                    {t('planning:everyWeeks', { count: entry.repeat_weeks })}
+                                                                </p>
                                                             )}
-                                                            <button
-                                                                type="button"
-                                                                title={t('common:actions.edit')}
-                                                                aria-label={t('common:actions.edit')}
-                                                                className="flex h-8 w-8 items-center justify-center rounded-input text-muted-foreground hover:bg-surface-2 hover:text-foreground"
-                                                                onClick={() => handleEdit(entry)}
-                                                            >
-                                                                <Edit2 className="h-3.5 w-3.5" />
-                                                            </button>
-                                                            <button
-                                                                type="button"
-                                                                title={t('common:actions.delete')}
-                                                                aria-label={t('common:actions.delete')}
-                                                                className="flex h-8 w-8 items-center justify-center rounded-input text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                                                                onClick={() => handleDelete(entry.id)}
-                                                            >
-                                                                <Trash2 className="h-3.5 w-3.5" />
-                                                            </button>
+                                                            {!skipped && overlaps.has(entry.id) && (
+                                                                <p className="mt-1 flex items-start gap-1 break-words text-micro text-amber-700 dark:text-amber-400">
+                                                                    <AlertTriangle className="mt-px h-3 w-3 flex-shrink-0" />
+                                                                    {t('planning:overlapsWith', {
+                                                                        titles: overlaps.get(entry.id)!.join(', '),
+                                                                    })}
+                                                                </p>
+                                                            )}
+                                                            {/* Participants, then actions: 32px targets, usable with a finger */}
+                                                            {/* Who, in full; the buttons go under the names
+                                                                when a narrow column has no room for both. */}
+                                                            <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-1">
+                                                                <div className="flex min-w-0 items-center gap-1">
+                                                                    <TypeIcon className="h-3 w-3 flex-shrink-0 text-muted-foreground" />
+                                                                    <span className="flex flex-shrink-0 items-center -space-x-0.5">
+                                                                        {people.map((person) => (
+                                                                            <span
+                                                                                key={person.id}
+                                                                                title={person.name}
+                                                                                className="h-2 w-2 rounded-full ring-1 ring-card"
+                                                                                style={{ backgroundColor: person.color }}
+                                                                            />
+                                                                        ))}
+                                                                    </span>
+                                                                    <span className="text-micro text-muted-foreground">
+                                                                        {people.length === 1
+                                                                            ? people[0].name
+                                                                            : `${people[0].name} +${people.length - 1}`}
+                                                                    </span>
+                                                                </div>
+                                                                <div className="-mr-1 ml-auto flex flex-shrink-0 items-center">
+                                                                    {isSeries && (
+                                                                        <button
+                                                                            type="button"
+                                                                            title={skipped ? t('planning:occurrence.restore') : t('planning:occurrence.skip')}
+                                                                            aria-label={skipped ? t('planning:occurrence.restore') : t('planning:occurrence.skip')}
+                                                                            className="flex h-8 w-8 items-center justify-center rounded-input text-muted-foreground hover:bg-surface-2 hover:text-foreground"
+                                                                            onClick={() => toggleOccurrence(entry, dayIso, skipped)}
+                                                                        >
+                                                                            {skipped
+                                                                                ? <RotateCcw className="h-3.5 w-3.5" />
+                                                                                : <CalendarOff className="h-3.5 w-3.5" />}
+                                                                        </button>
+                                                                    )}
+                                                                    <button
+                                                                        type="button"
+                                                                        title={t('common:actions.edit')}
+                                                                        aria-label={t('common:actions.edit')}
+                                                                        className="flex h-8 w-8 items-center justify-center rounded-input text-muted-foreground hover:bg-surface-2 hover:text-foreground"
+                                                                        onClick={() => handleEdit(entry)}
+                                                                    >
+                                                                        <Edit2 className="h-3.5 w-3.5" />
+                                                                    </button>
+                                                                    <button
+                                                                        type="button"
+                                                                        title={t('common:actions.delete')}
+                                                                        aria-label={t('common:actions.delete')}
+                                                                        className="flex h-8 w-8 items-center justify-center rounded-input text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                                                                        onClick={() => handleDelete(entry.id)}
+                                                                    >
+                                                                        <Trash2 className="h-3.5 w-3.5" />
+                                                                    </button>
+                                                                </div>
+                                                            </div>
+                                                            {entry.location ? (
+                                                                <p className="break-words text-micro text-muted-foreground">{entry.location}</p>
+                                                            ) : null}
                                                         </div>
                                                     </div>
-                                                    {entry.location ? (
-                                                        <p className="break-words text-micro text-muted-foreground">{entry.location}</p>
-                                                    ) : null}
-                                                </div>
-                                            </div>
-                                        );
-                                    })
-                                )}
+                                                );
+                                            })
+                                        )}
 
-                                {/* Appointments of that day, read-only. Editing them
-                                    belongs to the calendar, which owns reminders and
-                                    guests; tapping one goes there. */}
-                                {dayAppointments.map((appointment) => (
-                                    <button
-                                        key={appointment.occurrence_id || appointment.id}
-                                        type="button"
-                                        onClick={() => navigate('/calendar')}
-                                        title={t('planning:appointments.openCalendar')}
-                                        className="w-full overflow-hidden rounded-input border border-dashed border-border bg-surface-2/40 p-2.5 text-left hover:border-primary"
-                                    >
-                                        <div className="flex items-center gap-1">
-                                            <CalendarClock className="h-3 w-3 flex-shrink-0 text-muted-foreground" />
-                                            {/* A whole day, a birthday among them, has no hour to show. */}
-                                            {!appointment.is_all_day && (
-                                                <p className="text-micro font-semibold leading-tight text-foreground">
-                                                    {formatTime(appointment.start_time)}
+                                        {/* Appointments of that day, read-only. Editing them
+                                            belongs to the calendar, which owns reminders and
+                                            guests; tapping one goes there. */}
+                                        {dayAppointments.map((appointment) => (
+                                            <button
+                                                key={appointment.occurrence_id || appointment.id}
+                                                type="button"
+                                                onClick={() => navigate('/calendar')}
+                                                title={t('planning:appointments.openCalendar')}
+                                                className="w-full overflow-hidden rounded-input border border-dashed border-border bg-surface-2/40 p-2.5 text-left hover:border-primary"
+                                            >
+                                                <div className="flex items-center gap-1">
+                                                    <CalendarClock className="h-3 w-3 flex-shrink-0 text-muted-foreground" />
+                                                    {/* A whole day, a birthday among them, has no hour to show. */}
+                                                    {!appointment.is_all_day && (
+                                                        <p className="text-micro font-semibold leading-tight text-foreground">
+                                                            {formatTime(appointment.start_time)}
+                                                        </p>
+                                                    )}
+                                                    <span className="ml-auto text-[10px] uppercase tracking-wide text-muted-foreground">
+                                                        {t('planning:appointments.badge')}
+                                                    </span>
+                                                </div>
+                                                <p className="mt-1 break-words text-caption font-medium leading-snug text-foreground">
+                                                    {appointment.title}
                                                 </p>
-                                            )}
-                                            <span className="ml-auto text-[10px] uppercase tracking-wide text-muted-foreground">
-                                                {t('planning:appointments.badge')}
-                                            </span>
-                                        </div>
-                                        <p className="mt-1 break-words text-caption font-medium leading-snug text-foreground">
-                                            {appointment.title}
-                                        </p>
-                                        {appointment.location ? (
-                                            <p className="mt-0.5 break-words text-micro text-muted-foreground">{appointment.location}</p>
-                                        ) : null}
-                                    </button>
-                                ))}
-                            </CardContent>
-                        </Card>
-                    );
-                })}
-            </div>
+                                                {appointment.location ? (
+                                                    <p className="mt-0.5 break-words text-micro text-muted-foreground">{appointment.location}</p>
+                                                ) : null}
+                                            </button>
+                                        ))}
+                                    </CardContent>
+                                </Card>
+                            );
+                        })}
+                    </div>
+                );
+
+                return (
+                    <WorkspaceBoard
+                        pageId="planning"
+                        panels={[
+                            { id: 'filters', title: t('planning:thisWeek'), defaultW: 12, minW: 4, content: filtersCard },
+                            { id: 'schedule', title: t('planning:title'), defaultW: 12, minW: 6, content: weekGrid },
+                        ]}
+                        renderStandard={() => (
+                            <div className="space-y-6">
+                                {filtersCard}
+                                {weekGrid}
+                            </div>
+                        )}
+                    />
+                );
+            })()}
 
             <Dialog
                 open={dialogOpen}

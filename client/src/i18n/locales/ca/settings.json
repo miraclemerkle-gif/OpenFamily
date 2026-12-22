@@ -279,5 +279,91 @@
   "notifPrefs": {
     "title": "Avisa'm quan",
     "taskAssigned": "Se m'assigna una tasca"
+  },
+  "workspace": {
+    "title": "Personalització de l’espai",
+    "subtitle": "Personalitza fons, CSS personalitzat i disposicions de panells ajustades a la graella.",
+    "savedServer": "Desat per a tot el servidor.",
+    "savedDevice": "Desat en aquest dispositiu.",
+    "saveError": "No s’ha pogut desar la personalització.",
+    "saveDevice": "Desa en aquest dispositiu",
+    "saveServer": "Desa al servidor",
+    "confirmReset": "Vols restablir el fons, el CSS personalitzat i totes les disposicions de panells a l’aspecte estàndard?",
+    "resetDone": "Espai restablert per defecte.",
+    "resetAll": "Restableix-ho tot",
+    "layoutHint": "Per moure, redimensionar, plegar o amagar panells en qualsevol pàgina, fes clic a «Edita la disposició» a la barra superior.",
+    "scope": {
+      "label": "Perfil actiu en aquest navegador",
+      "server": "Segueix el servidor",
+      "device": "Només aquest dispositiu",
+      "serverHint": "Fa servir la configuració del servidor familiar i s’actualitza en directe.",
+      "deviceHint": "Fa servir paràmetres desats només en aquest navegador."
+    },
+    "bg": {
+      "title": "Fons de l’aplicació",
+      "modes": {
+        "none": "Estàndard",
+        "immich": "Immich",
+        "image": "URL d’imatge",
+        "gradient": "Degradat"
+      },
+      "immichNotConnected": "Connecta Immich per fer servir les teves fotos com a fons dinàmic.",
+      "openIntegrations": "Obre les integracions",
+      "intervalLabel": "Canvia la foto cada",
+      "intervals": {
+        "30s": "30 s",
+        "1m": "1 min",
+        "2m": "2 min",
+        "5m": "5 min",
+        "15m": "15 min",
+        "manual": "Manual"
+      },
+      "nextPhoto": "Foto següent",
+      "imageUrlLabel": "URL del fons (https://)",
+      "imageUrlHint": "Ha de començar per https:// o http://. S’aplica a totes les pàgines.",
+      "gradients": {
+        "twilight": "Crepuscle",
+        "ocean": "Oceà",
+        "forest": "Bosc",
+        "sunset": "Posta de sol",
+        "warmPaper": "Paper càlid",
+        "aurora": "Aurora"
+      },
+      "customGradientLabel": "Degradat CSS personalitzat",
+      "dimLabel": "Enfosquiment del fons",
+      "blurLabel": "Desenfocament del fons",
+      "cardOpacityLabel": "Opacitat dels panells",
+      "cardBlurLabel": "Desenfocament de vidre",
+      "disableOnMobile": "Desactiva el fons en pantalles petites de telèfon"
+    },
+    "css": {
+      "title": "CSS personalitzat",
+      "subtitle": "Afegeix regles CSS a l’estil Homarr per personalitzar colors, targetes, espaiat o tipografia.",
+      "safeModeActive": "El CSS personalitzat està desactivat temporalment per ?nocss=1 a l’URL.",
+      "placeholder": "/* Exemple:\n.card-nexus {\n  border-radius: 20px;\n}\n*/",
+      "referenceTitle": "Referència de variables i selectors CSS",
+      "tokensList": "Variables clau: --primary, --bg, --surface-1, --surface-2, --border, --radius-card. Selectors: .card-nexus, .surface-panel, [data-workspace-header], [data-workspace-surface], [data-panel-id=\"...\"].",
+      "snippets": {
+        "glassCards": "+ Targetes de vidre",
+        "compactHeader": "+ Capçalera compacta",
+        "customAccent": "+ Color d’accent"
+      },
+      "safetyNote": "Fins a 50 KB. S’eliminen @import i expressions de script. Afegeix ?nocss=1 a qualsevol URL per recuperar la vista.",
+      "clear": "Neteja"
+    },
+    "board": {
+      "editingTitle": "Editant la disposició de la pàgina",
+      "editingHint": "Arrossega les capçaleres per ajustar els panells a la graella de 12 columnes, redimensiona des del cantó inferior dret (doble clic per a alçada automàtica) o plega/amaga panells.",
+      "reset": "Restableix la pàgina",
+      "done": "Fet",
+      "hiddenLabel": "Panells amagats:",
+      "dragToMove": "Arrossega per moure el panell",
+      "dragToResize": "Arrossega per redimensionar (doble clic per a alçada automàtica)",
+      "narrower": "Fes més estret",
+      "wider": "Fes més ample",
+      "collapse": "Plega el panell",
+      "expand": "Desplega el panell",
+      "hide": "Amaga el panell"
+    }
   }
 }

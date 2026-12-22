@@ -279,5 +279,91 @@
   "notifPrefs": {
     "title": "Avisarme cuando",
     "taskAssigned": "Se me asigna una tarea"
+  },
+  "workspace": {
+    "title": "Personalización del espacio",
+    "subtitle": "Personaliza fondos, CSS personalizado y el diseño de paneles ajustados a cuadrícula.",
+    "savedServer": "Guardado para todo el servidor.",
+    "savedDevice": "Guardado en este dispositivo.",
+    "saveError": "No se pudo guardar la personalización.",
+    "saveDevice": "Guardar en este dispositivo",
+    "saveServer": "Guardar en el servidor",
+    "confirmReset": "¿Restablecer el fondo, el CSS personalizado y todos los diseños de paneles al aspecto estándar?",
+    "resetDone": "Espacio restablecido por defecto.",
+    "resetAll": "Restablecer todo",
+    "layoutHint": "Para mover, redimensionar, contraer u ocultar paneles en cualquier página, pulsa «Editar diseño» en la barra superior.",
+    "scope": {
+      "label": "Perfil activo en este navegador",
+      "server": "Seguir al servidor",
+      "device": "Solo este dispositivo",
+      "serverHint": "Usa la configuración del servidor familiar y se actualiza en directo.",
+      "deviceHint": "Usa ajustes guardados únicamente en este navegador."
+    },
+    "bg": {
+      "title": "Fondo de la aplicación",
+      "modes": {
+        "none": "Estándar",
+        "immich": "Immich",
+        "image": "URL de imagen",
+        "gradient": "Degradado"
+      },
+      "immichNotConnected": "Conecta Immich para usar tus fotos como fondo en vivo.",
+      "openIntegrations": "Abrir integraciones",
+      "intervalLabel": "Cambiar foto cada",
+      "intervals": {
+        "30s": "30 s",
+        "1m": "1 min",
+        "2m": "2 min",
+        "5m": "5 min",
+        "15m": "15 min",
+        "manual": "Manual"
+      },
+      "nextPhoto": "Siguiente foto",
+      "imageUrlLabel": "URL del fondo (https://)",
+      "imageUrlHint": "Debe comenzar por https:// o http://. Se aplica en todas las páginas.",
+      "gradients": {
+        "twilight": "Crepúsculo",
+        "ocean": "Océano",
+        "forest": "Bosque",
+        "sunset": "Atardecer",
+        "warmPaper": "Papel cálido",
+        "aurora": "Aurora"
+      },
+      "customGradientLabel": "Degradado CSS personalizado",
+      "dimLabel": "Oscurecimiento del fondo",
+      "blurLabel": "Desenfoque del fondo",
+      "cardOpacityLabel": "Opacidad de paneles",
+      "cardBlurLabel": "Desenfoque cristal",
+      "disableOnMobile": "Desactivar fondo en pantallas pequeñas de teléfono"
+    },
+    "css": {
+      "title": "CSS personalizado",
+      "subtitle": "Añade reglas CSS al estilo Homarr para personalizar colores, tarjetas, espaciado o tipografía.",
+      "safeModeActive": "El CSS personalizado está desactivado temporalmente por ?nocss=1 en la URL.",
+      "placeholder": "/* Ejemplo:\n.card-nexus {\n  border-radius: 20px;\n}\n*/",
+      "referenceTitle": "Referencia de variables y selectores CSS",
+      "tokensList": "Variables clave: --primary, --bg, --surface-1, --surface-2, --border, --radius-card. Selectores: .card-nexus, .surface-panel, [data-workspace-header], [data-workspace-surface], [data-panel-id=\"...\"].",
+      "snippets": {
+        "glassCards": "+ Tarjetas cristal",
+        "compactHeader": "+ Barra compacta",
+        "customAccent": "+ Color de acento"
+      },
+      "safetyNote": "Hasta 50 KB. Se eliminan @import y expresiones de script. Añade ?nocss=1 a cualquier URL para recuperar la vista.",
+      "clear": "Limpiar"
+    },
+    "board": {
+      "editingTitle": "Editando diseño de la página",
+      "editingHint": "Arrastra las cabeceras para ajustar paneles a la cuadrícula de 12 columnas, redimensiona desde la esquina inferior derecha (doble clic para altura automática) o contrae/oculta paneles.",
+      "reset": "Restablecer página",
+      "done": "Listo",
+      "hiddenLabel": "Paneles ocultos:",
+      "dragToMove": "Arrastra para mover el panel",
+      "dragToResize": "Arrastra para redimensionar (doble clic para altura automática)",
+      "narrower": "Hacer más estrecho",
+      "wider": "Hacer más ancho",
+      "collapse": "Contraer panel",
+      "expand": "Expandir panel",
+      "hide": "Ocultar panel"
+    }
   }
 }

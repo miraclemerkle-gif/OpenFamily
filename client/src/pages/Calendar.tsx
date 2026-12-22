@@ -14,6 +14,7 @@ import { useCategories } from '../hooks/useCategories';
 import ReminderPicker, { reminderMinutesOf } from '../components/app/ReminderPicker';
 import ExternalCalendars from '../components/app/ExternalCalendars';
 import { getEventColors, splitBarBackground, splitDotBackground, splitTintBackground } from '../lib/eventColors';
+import WorkspaceBoard from '../components/app/WorkspaceBoard';
 
 interface Appointment {
     id: string;
@@ -758,8 +759,10 @@ const Calendar: React.FC = () => {
                 </div>
             </div>
 
-            {/* Calendar Events Search */}
-            <Card>
+            {(() => {
+                /* Calendar Events Search */
+                const searchCard = (
+                    <Card>
                 <CardContent className="p-4 sm:p-6">
                     <div className="relative">
                         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -844,9 +847,11 @@ const Calendar: React.FC = () => {
                     )}
                 </CardContent>
             </Card>
+                );
 
-            {/* Calendar Header */}
-            <Card>
+                /* Calendar Header */
+                const monthCard = (
+                    <Card>
                 <CardContent className="p-3 sm:p-6">
                     {/* The month stays whole: on a narrow phone the three buttons go below it. */}
                     <div className="mb-4 flex flex-wrap items-center justify-between gap-2 sm:mb-6">
@@ -986,9 +991,11 @@ const Calendar: React.FC = () => {
                     </div>
                 </CardContent>
             </Card>
+                );
 
-            {/* Upcoming Appointments */}
-            <Card>
+                /* Upcoming Appointments */
+                const upcomingCard = (
+                    <Card>
                 <CardContent className="p-6">
                     <h3 className="text-h2 font-semibold mb-4">{t('calendar:upcoming.title')}</h3>
                     <div className="space-y-3">
@@ -1071,6 +1078,26 @@ const Calendar: React.FC = () => {
                     </div>
                 </CardContent>
             </Card>
+                );
+
+                return (
+                    <WorkspaceBoard
+                        pageId="calendar"
+                        panels={[
+                            { id: 'search', title: t('calendar:search.placeholder'), defaultW: 12, minW: 4, content: searchCard },
+                            { id: 'month', title: format(currentDate, datePattern('MMMM yyyy'), { locale: dateLocale() }), defaultW: 12, minW: 6, content: monthCard },
+                            { id: 'upcoming', title: t('calendar:upcoming.title'), defaultW: 12, minW: 4, content: upcomingCard },
+                        ]}
+                        renderStandard={() => (
+                            <div className="space-y-6">
+                                {searchCard}
+                                {monthCard}
+                                {upcomingCard}
+                            </div>
+                        )}
+                    />
+                );
+            })()}
 
             {/* A birthday: whose, which one, and where its date lives */}
             <Dialog
